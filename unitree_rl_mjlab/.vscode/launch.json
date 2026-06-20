@@ -1,45 +1,73 @@
 {
-    // Use IntelliSense to learn about possible attributes.
-    // Hover to view descriptions of existing attributes.
-    // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
     "version": "0.2.0",
     "configurations": [
-        
         {
-            "name": "train",
+            "name": "train Unitree-G1-Flat",
             "type": "python",
             "request": "launch",
-            // VS Code 这里启动的就是命令行里的 `python scripts/train.py ...`
             "program": "${workspaceFolder}/scripts/train.py",
-
-            // 把当前工作目录固定到仓库根目录。
-            // 这样脚本里 `Path("logs")`、`open("xxx")` 这类相对路径
-            // 都会相对 `~/unitree_locomotion/unitree_rl_mjlab` 解析。
             "cwd": "${workspaceFolder}",
-
             "python": "/home/lcc/anaconda3/envs/unitree_rl_mjlab/bin/python",
             "console": "integratedTerminal",
-            // "justMyCode": false,
             "justMyCode": true,
-
-            // 把仓库根目录插到 PYTHONPATH 前面。
-            // 这样 `import mjlab`、`import rsl_rl` 时，会优先命中当前工作区里的
-            // `./mjlab` 和 `./rsl_rl`，而不是 conda 环境里 site-packages 的同名包。
             "env": {
                 "PYTHONPATH": "${workspaceFolder}:${env:PYTHONPATH}"
             },
-
-            // 这组参数等价于：
-            //   python scripts/train.py Unitree-G1-Flat --env.scene.num-envs=64
-            // 如果要完全对齐你平时的命令行训练规模，可以把 64 改成 4096。
             "args": [
-                "Unitree-G1-Flat",
-                "--env.scene.num-envs=64"
+                "Mjlab-Velocity-Flat-Unitree-G1",
+                "--env.scene.num-envs=4096"
             ]
         },
+        {
+            "name": "train Unitree-G1-Rough",
+            "type": "python",
+            "request": "launch",
+            "program": "${workspaceFolder}/scripts/train.py",
+            "cwd": "${workspaceFolder}",
+            "python": "/home/lcc/anaconda3/envs/unitree_rl_mjlab/bin/python",
+            "console": "integratedTerminal",
+            "justMyCode": true,
+            "env": {
+                "PYTHONPATH": "${workspaceFolder}:${env:PYTHONPATH}"
+            },
+            "args": [
+                "Mjlab-Velocity-Rough-Unitree-G1",
+                "--env.scene.num-envs=4096"
+            ]
+        },
+        {
+            "name": "train Unitree-G1-DWAQ",
+            "type": "python",
+            "request": "launch",
+            "program": "${workspaceFolder}/scripts/train.py",
+            "cwd": "${workspaceFolder}",
+            "python": "/home/lcc/anaconda3/envs/unitree_rl_mjlab/bin/python",
+            "console": "integratedTerminal",
+            "justMyCode": true,
+            "env": {
+                "PYTHONPATH": "${workspaceFolder}:${env:PYTHONPATH}"
+            },
+            "args": [
+                "Mjlab-Velocity-Rough-Unitree-G1-DWAQ",
+                "--env.scene.num-envs=4096"
+            ]
+        },
+        {
+            "name": "train Unitree-G1-DWAQ-Flat",
+            "type": "python",
+            "request": "launch",
+            "program": "${workspaceFolder}/scripts/train.py",
+            "cwd": "${workspaceFolder}",
+            "python": "/home/lcc/anaconda3/envs/unitree_rl_mjlab/bin/python",
+            "console": "integratedTerminal",
+            "justMyCode": true,
+            "env": {
+                "PYTHONPATH": "${workspaceFolder}:${env:PYTHONPATH}"
+            },
+            "args": [
+                "Mjlab-Velocity-Flat-Unitree-G1-DWAQ",
+                "--env.scene.num-envs=4096"
+            ]
+        }
     ]
 }
-
-
-
-// python scripts/train.py Unitree-G1-Flat --env.scene.num-envs=4096

@@ -116,7 +116,11 @@ def joint_deviation_l1_always(
     """
     asset: Entity = env.scene[asset_cfg.name]
     actual = asset.data.joint_pos[:, asset_cfg.joint_ids]  # [B, K]
-    default = asset.data.default_joint_pos[asset_cfg.joint_ids].unsqueeze(0)  # [1, K]
+    default = asset.data.default_joint_pos  # [B, N] or [N]
+    if default.dim() == 1:
+        default = default[asset_cfg.joint_ids].unsqueeze(0)  # [1, K]
+    else:
+        default = default[:, asset_cfg.joint_ids]  # [B, K]
     return torch.sum(torch.abs(actual - default), dim=1)  # [B]
 
 

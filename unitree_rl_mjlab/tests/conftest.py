@@ -20,7 +20,7 @@ class _MockEntityData:
     root_link_ang_vel_b: torch.Tensor  # [B, 3]
     joint_pos: torch.Tensor  # [B, N]
     joint_vel: torch.Tensor  # [B, N]
-    default_joint_pos: torch.Tensor  # [N]
+    default_joint_pos: torch.Tensor  # [N] — 单环境默认值；真实环境 [B, N]
     actuator_force: torch.Tensor  # [B, N]
     soft_joint_pos_limits: torch.Tensor  # [N, 2]
 

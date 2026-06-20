@@ -32,7 +32,10 @@ from mjlab.terrains.config import ROUGH_TERRAINS_CFG
 from mjlab.utils.noise import UniformNoiseCfg as Unoise
 from mjlab.viewer import ViewerConfig
 
-from src.assets.robots import G1_ACTION_SCALE, get_g1_robot_cfg
+from src.assets.robots import (
+    G1_ACTION_SCALE,
+    get_g1_robot_cfg,
+)
 from src.tasks.velocity import mdp
 from src.tasks.velocity.mdp import dwaq_rewards as dwaq
 from src.tasks.velocity.mdp.dwaq_observations import phase_dwaq
@@ -444,12 +447,14 @@ def unitree_g1_dwaq_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
             azimuth=90.0,
         ),
         sim=SimulationCfg(
-            nconmax=35,
+            nconmax=48,
             njmax=1500,
+            contact_sensor_maxmatch=500,
             mujoco=MujocoCfg(
                 timestep=0.005,
                 iterations=10,
                 ls_iterations=20,
+                ccd_iterations=2000,
             ),
         ),
         decimation=4,
@@ -540,6 +545,40 @@ def unitree_g1_dwaq_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
                 cfg.scene.terrain.terrain_generator.num_cols = 5
                 cfg.scene.terrain.terrain_generator.num_rows = 5
                 cfg.scene.terrain.terrain_generator.border_width = 10.0
+        twist_cmd.ranges.lin_vel_x = (-0.5, 1.0)
+        twist_cmd.ranges.lin_vel_y = (-0.5, 0.5)
+        twist_cmd.ranges.ang_vel_z = (-0.5, 0.5)
+
+    return cfg
+
+
+def unitree_g1_dwaq_flat_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
+    """创建 Unitree G1 DWAQ 平地速度任务配置（调试用）。"""
+    cfg = unitree_g1_dwaq_env_cfg(play=play)
+
+    # 平地接触简单，降低上限
+    cfg.sim.njmax = 300
+    cfg.sim.mujoco.ccd_iterations = 50
+    cfg.sim.contact_sensor_maxmatch = 64
+    cfg.sim.nconmax = None
+
+    # 切换为无限平面
+    assert cfg.scene.terrain is not None
+    cfg.scene.terrain.terrain_type = "plane"
+    cfg.scene.terrain.terrain_generator = None
+
+    # 移除地形扫描传感器及 Critic 观测（Actor 已盲走无 height_scan）
+    cfg.scene.sensors = tuple(
+        s for s in (cfg.scene.sensors or ()) if s.name != "terrain_scan"
+    )
+    cfg.observations["critic"].terms.pop("height_scan", None)
+
+    # 平地不需要地形课程
+    cfg.curriculum.pop("terrain_levels", None)
+
+    if play:
+        twist_cmd = cfg.commands["twist"]
+        assert isinstance(twist_cmd, UniformVelocityCommandCfg)
         twist_cmd.ranges.lin_vel_x = (-0.5, 1.0)
         twist_cmd.ranges.lin_vel_y = (-0.5, 0.5)
         twist_cmd.ranges.ang_vel_z = (-0.5, 0.5)
