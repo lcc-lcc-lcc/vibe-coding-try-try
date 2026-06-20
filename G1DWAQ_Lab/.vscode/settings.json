@@ -1,0 +1,16 @@
+{
+    "editor.mouseWheelZoom": true,
+    "python.defaultInterpreterPath": "/home/lcc/anaconda3/envs/env_isaaclab51/bin/python",
+    "python.analysis.extraPaths": [
+        "${workspaceFolder}/legged_lab",
+        "/home/lyf/code/geoloco/IsaacLab/source/isaaclab",
+        "/home/lyf/code/geoloco/IsaacLab/source/isaaclab_assets",
+        "/home/lyf/code/geoloco/IsaacLab/source/isaaclab_mimic",
+        "/home/lyf/code/geoloco/IsaacLab/source/isaaclab_rl",
+        "/home/lyf/code/geoloco/IsaacLab/source/isaaclab_tasks",
+        "/home/lyf/code/geoloco/TienKung-Lab/rsl_rl",
+        "/home/lyf/code/geoloco/TienKung-Lab",
+        "/home/lyf/code/geoloco/unitree_sdk2_python"
+    ]
+
+}

@@ -1,0 +1,44 @@
+{
+    // Use IntelliSense to learn about possible attributes.
+    // Hover to view descriptions of existing attributes.
+    // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
+    "version": "0.2.0",
+    "configurations": [
+        
+       {
+            "name": "train",
+            "type": "python",
+            "request": "launch",
+            "program": "${workspaceFolder}/TienKung-Lab/legged_lab/scripts/train.py",
+            "python": "/home/lcc/anaconda3/envs/env_isaaclab51/bin/python",
+            "cwd": "${workspaceFolder}/TienKung-Lab",
+            "console": "integratedTerminal",
+            "justMyCode": true,
+            "args": [
+                "--task=g1_dwaq",
+                // "--task=x200_dwaq",
+                // "--headless",
+                "--max_iterations=10000",
+                "--num_envs=64"
+            ]
+        },
+        {
+            "name": "play",
+            "type": "python",
+            "request": "launch",
+            "program": "${workspaceFolder}/TienKung-Lab/legged_lab/scripts/play.py",
+            "python": "/home/lcc/anaconda3/envs/env_isaaclab51/bin/python",
+            "cwd": "${workspaceFolder}/TienKung-Lab",
+            "console": "integratedTerminal",
+            "justMyCode": true,
+            "args": [
+                "--task=g1_dwaq",
+                // "--task=x200_dwaq",
+                "--load_run=2026-05-04_10-42-34",
+                "--checkpoint=model_9999.pt"
+            ]
+        }
+    ]
+}
+
+// python legged_lab/scripts/train.py --task=g1_dwaq --num_envs=4096 --max_iterations=10000
