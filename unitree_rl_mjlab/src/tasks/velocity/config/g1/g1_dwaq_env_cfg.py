@@ -11,6 +11,7 @@ from mjlab.envs import mdp as envs_mdp
 from mjlab.envs.mdp.actions import JointPositionActionCfg
 from mjlab.managers.action_manager import ActionTermCfg
 from mjlab.managers.command_manager import CommandTermCfg
+from mjlab.managers.curriculum_manager import CurriculumTermCfg
 from mjlab.managers.event_manager import EventTermCfg
 from mjlab.managers.observation_manager import ObservationGroupCfg, ObservationTermCfg
 from mjlab.managers.reward_manager import RewardTermCfg
@@ -417,7 +418,22 @@ def unitree_g1_dwaq_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
             ),
         },
         terminations=terminations,
-        curriculum={},
+        curriculum={
+            "terrain_levels": CurriculumTermCfg(
+                func=mdp.terrain_levels_vel,
+                params={"command_name": "twist"},
+            ),
+            "command_vel": CurriculumTermCfg(
+                func=mdp.commands_vel,
+                params={
+                    "command_name": "twist",
+                    "velocity_stages": [
+                        {"step": 0, "lin_vel_x": (-0.5, 1.0), "lin_vel_y": (-0.5, 0.5), "ang_vel_z": (-1.0, 1.0)},
+                        {"step": 5000 * 24, "lin_vel_x": (-1.0, 2.0), "lin_vel_y": (-1.0, 1.0)},
+                    ],
+                },
+            ),
+        },
         metrics={},
         viewer=ViewerConfig(
             origin_type=ViewerConfig.OriginType.ASSET_BODY,
