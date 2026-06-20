@@ -1,4 +1,4 @@
-# Python
+# ── Python ──
 __pycache__/
 *.py[cod]
 *.so
@@ -6,36 +6,58 @@ __pycache__/
 dist/
 build/
 *.egg
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
 
-# Virtual environments
+# ── Virtual environments ──
 venv/
 .venv/
 env/
 .env
+*.conda/
 
-# RL / ML
-wandb/
+# ── RL 训练输出 ──
 logs/
+wandb/
+runs/
 checkpoints/
+
+# ── 模型 / 权重 ──
 *.pt
 *.pth
 *.ckpt
 *.onnx
+*.zip
+*.tar.gz
+*.whl
+exported/
 
-# Jupyter
+# ── MuJoCo / Warp ──
+*.mjb
+*.xml~
+simulate/mujoco/bin/
+
+# ── Jupyter ──
 .ipynb_checkpoints/
 *.ipynb
 
-# IDE / Editor
+# ── IDE / Editor（非 .vscode）───
 .idea/
 *.swp
 *.swo
 *~
 
-# OS
+# ── OS ──
 .DS_Store
 Thumbs.db
 
-# Environment
+# ── Secrets ──
 .env.local
 .env.*.local
+*.key
+secrets.yaml
+
+# ── 临时目录 ──
+.tmp/
+.scratch/teach-*/
