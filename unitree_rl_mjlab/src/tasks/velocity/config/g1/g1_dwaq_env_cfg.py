@@ -33,6 +33,7 @@ from mjlab.viewer import ViewerConfig
 
 from src.assets.robots import G1_ACTION_SCALE, get_g1_robot_cfg
 from src.tasks.velocity import mdp
+from src.tasks.velocity.mdp import dwaq_rewards as dwaq
 from src.tasks.velocity.mdp.dwaq_observations import phase_dwaq
 
 
@@ -277,7 +278,144 @@ def unitree_g1_dwaq_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
         actions=actions,
         commands=commands,
         events=events,
-        rewards={},
+        rewards={
+            # ――― 速度跟踪 ―――
+            "track_linear_velocity": RewardTermCfg(
+                func=mdp.track_linear_velocity,
+                weight=2.0,
+                params={"command_name": "twist", "std": 0.5},
+            ),
+            "track_angular_velocity": RewardTermCfg(
+                func=mdp.track_angular_velocity,
+                weight=2.0,
+                params={"command_name": "twist", "std": 0.5},
+            ),
+            # ――― 机身姿态 ―――
+            "body_orientation_l2": RewardTermCfg(
+                func=mdp.body_orientation_l2,
+                weight=-2.0,
+                params={"asset_cfg": SceneEntityCfg("robot", body_names=("torso_link",))},
+            ),
+            "body_ang_vel": RewardTermCfg(
+                func=mdp.body_angular_velocity_penalty,
+                weight=-0.05,
+                params={"asset_cfg": SceneEntityCfg("robot", body_names=("torso_link",))},
+            ),
+            "angular_momentum": RewardTermCfg(
+                func=mdp.angular_momentum_penalty,
+                weight=-0.025,
+                params={"sensor_name": "robot/root_angmom"},
+            ),
+            # ――― 惩罚项 ―――
+            "is_terminated": RewardTermCfg(func=mdp.is_terminated, weight=-200.0),
+            "joint_acc_l2": RewardTermCfg(func=mdp.joint_acc_l2, weight=-2.5e-7),
+            "joint_pos_limits": RewardTermCfg(func=mdp.joint_pos_limits, weight=-2.0),
+            "action_rate_l2": RewardTermCfg(func=mdp.action_rate_l2, weight=-0.01),
+            # ――― 足端行为 ―――
+            "feet_slip": RewardTermCfg(
+                func=mdp.feet_slip,
+                weight=-0.25,
+                params={
+                    "sensor_name": "feet_ground_contact",
+                    "command_name": "twist",
+                    "command_threshold": 0.1,
+                    "asset_cfg": SceneEntityCfg("robot", site_names=("left_foot", "right_foot")),
+                },
+            ),
+            "soft_landing": RewardTermCfg(
+                func=mdp.soft_landing,
+                weight=-1e-3,
+                params={
+                    "sensor_name": "feet_ground_contact",
+                    "command_name": "twist",
+                    "command_threshold": 0.1,
+                },
+            ),
+            # ――― DWAQ 存活 + 反偷懒 ―――
+            "alive": RewardTermCfg(func=dwaq.alive, weight=0.15, params={}),
+            "idle_penalty": RewardTermCfg(
+                func=dwaq.idle_when_commanded,
+                weight=-2.0,
+                params={"cmd_threshold": 0.2, "vel_threshold": 0.1},
+            ),
+            # ――― DWAQ 防作弊 ―――
+            "fly": RewardTermCfg(
+                func=dwaq.fly,
+                weight=-1.0,
+                params={"sensor_name": "feet_ground_contact", "threshold": 1.0},
+            ),
+            "energy": RewardTermCfg(func=dwaq.energy, weight=-1e-3, params={}),
+            # ――― DWAQ 步态质量 ―――
+            "gait_phase_contact": RewardTermCfg(
+                func=dwaq.gait_phase_contact,
+                weight=0.2,
+                params={
+                    "sensor_name": "feet_ground_contact",
+                    "period": 0.8,
+                    "offset": 0.5,
+                    "stance_threshold": 0.55,
+                },
+            ),
+            "feet_swing_height": RewardTermCfg(
+                func=dwaq.feet_swing_height,
+                weight=-0.2,
+                params={
+                    "sensor_name": "feet_ground_contact",
+                    "asset_cfg": SceneEntityCfg("robot", body_names=()),
+                    "target_height": 0.08,
+                },
+            ),
+            "feet_stumble": RewardTermCfg(
+                func=dwaq.feet_stumble,
+                weight=-2.0,
+                params={
+                    "sensor_name": "feet_ground_contact",
+                    "period": 0.8,
+                    "offset": 0.5,
+                    "stance_threshold": 0.55,
+                },
+            ),
+            "feet_too_near": RewardTermCfg(
+                func=dwaq.feet_too_near,
+                weight=-2.0,
+                params={
+                    "asset_cfg": SceneEntityCfg("robot", body_names=()),
+                    "threshold": 0.2,
+                },
+            ),
+            # ――― DWAQ 关节姿态（四组，权重各异） ―――
+            "joint_deviation_hip": RewardTermCfg(
+                func=dwaq.joint_deviation_l1_always,
+                weight=-0.3,
+                params={"asset_cfg": SceneEntityCfg("robot", joint_names=".*_hip_yaw.*|.*_hip_roll.*")},
+            ),
+            "joint_deviation_ankle": RewardTermCfg(
+                func=dwaq.joint_deviation_l1_always,
+                weight=-0.2,
+                params={"asset_cfg": SceneEntityCfg("robot", joint_names=".*_ankle.*")},
+            ),
+            "joint_deviation_arms": RewardTermCfg(
+                func=dwaq.joint_deviation_l1_always,
+                weight=-0.2,
+                params={"asset_cfg": SceneEntityCfg("robot", joint_names=".*waist.*|.*_shoulder_roll.*|.*_shoulder_yaw.*|.*_shoulder_pitch.*|.*_elbow.*|.*_wrist.*")},
+            ),
+            "joint_deviation_legs": RewardTermCfg(
+                func=dwaq.joint_deviation_l1_always,
+                weight=-0.02,
+                params={"asset_cfg": SceneEntityCfg("robot", joint_names=".*_hip_pitch.*|.*_knee.*")},
+            ),
+            # ――― DWAQ 接触质量 ―――
+            "undesired_contacts": RewardTermCfg(
+                func=dwaq.undesired_contacts,
+                weight=-1.0,
+                params={"sensor_name": "feet_ground_contact", "threshold": 1.0},
+            ),
+            "self_collisions": RewardTermCfg(
+                func=mdp.self_collision_cost,
+                weight=-1.0,
+                params={"sensor_name": "self_collision", "force_threshold": 10.0},
+            ),
+        },
         terminations=terminations,
         curriculum={},
         metrics={},
@@ -357,6 +495,11 @@ def unitree_g1_dwaq_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
     joint_pos_action = cfg.actions["joint_pos"]
     assert isinstance(joint_pos_action, JointPositionActionCfg)
     joint_pos_action.scale = G1_ACTION_SCALE
+
+    # 补齐 reward 里需要 ankle body 名字的占位符
+    ankle_bodies = ("left_ankle_roll_link", "right_ankle_roll_link")
+    cfg.rewards["feet_swing_height"].params["asset_cfg"].body_names = ankle_bodies
+    cfg.rewards["feet_too_near"].params["asset_cfg"].body_names = ankle_bodies
 
     # 可视化
     cfg.viewer.body_name = "torso_link"
