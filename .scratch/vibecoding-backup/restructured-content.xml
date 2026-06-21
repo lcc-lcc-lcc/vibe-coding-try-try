@@ -1,0 +1,285 @@
+<title>vibecoding 入门指南</title>
+
+<h1 align="center">vibecoding 入门指南</h1>
+
+<p align="center"><em>从环境搭建到工具链配置，再到实战交付——用 AI 辅助编程完成一个完整的落地页项目。</em></p>
+
+<hr/>
+
+<h1>第一部分：环境搭建</h1>
+
+<h2>1.1 安装 Claude Code</h2>
+
+<p>Claude Code 是 Anthropic 官方出品的 AI 编程助手 CLI，支持直接在终端中与 AI 对话并操作代码。Ubuntu 24.04 下安装非常简单——无需提前安装 Node.js，一行命令即可完成：</p>
+
+<pre lang="bash" caption="安装 Claude Code"><code>curl -fsSL https://claude.ai/install.sh | bash</code></pre>
+
+<p>安装完成后，验证版本：</p>
+
+<pre lang="bash"><code>claude --version</code></pre>
+
+<h2>1.2 大模型选型对比</h2>
+
+<p>Claude Code 默认使用 Anthropic 官方模型，但通过配置 <code>ANTHROPIC_BASE_URL</code> 可以接入国产大模型。下表对比了当前热门选项：</p>
+
+<sheet sheet-id="bRScb8" token="XZlisJ4fJhyAy5te83Jcp5p5nMe"></sheet>
+
+<p>建议选择包月套餐，性价比高于按量付费。</p>
+
+<h2>1.3 接入 DeepSeek</h2>
+
+<p>首先在 DeepSeek 官网获取 API Key：<a href="https://platform.deepseek.com/api_keys">https://platform.deepseek.com/api_keys</a></p>
+
+<p>创建 Claude Code 配置目录并编辑 <code>settings.json</code>：</p>
+
+<pre lang="bash" caption="创建配置文件"><code>mkdir -p ~/.claude
+gedit ~/.claude/settings.json</code></pre>
+
+<p>参考 <a href="https://api-docs.deepseek.com/zh-cn/quick_start/agent_integrations/claude_code">DeepSeek 官方文档</a>，填入以下配置：</p>
+
+<pre lang="json" caption="~/.claude/settings.json"><code>{
+  "env": {
+    "ANTHROPIC_BASE_URL": "https://api.deepseek.com/anthropic",
+    "ANTHROPIC_AUTH_TOKEN": "你的 DeepSeek API Key",
+    "ANTHROPIC_MODEL": "deepseek-v4-pro[1m]",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "deepseek-v4-pro[1m]",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "deepseek-v4-pro[1m]",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "deepseek-v4-flash",
+    "CLAUDE_CODE_SUBAGENT_MODEL": "deepseek-v4-flash",
+    "CLAUDE_CODE_EFFORT_LEVEL": "max"
+  }
+}</code></pre>
+
+<callout emoji="🌰" background-color="light-blue" border-color="blue">
+  <h3>Anthropic 模型映射规则</h3>
+  <p>当你使用 Anthropic API 兼容端点时，DeepSeek 会自动映射模型名：</p>
+  <ul>
+    <li><code>claude-opus-*</code> → <code>deepseek-v4-pro</code></li>
+    <li><code>claude-haiku-*</code> / <code>claude-sonnet-*</code> → <code>deepseek-v4-flash</code></li>
+  </ul>
+  <p>这意味着你只需改 <code>base_url</code> 和 <code>api_key</code>，无需修改任何模型名即可接入。</p>
+</callout>
+
+<p>配置完成后打开 Claude Code，可以看到已成功接入 DeepSeek：</p>
+
+<img name="image.png" mime="image/png" scale="1.000000" src="MPkbbGkqponATcxBnUTcg8Rznke"/>
+
+<h2>1.4 接入智谱 GLM</h2>
+
+<p>在智谱官网购买 API 额度：<a href="https://bigmodel.cn/special_area">https://bigmodel.cn/special_area</a></p>
+
+<p>参考 <a href="https://docs.bigmodel.cn/cn/guide/develop/claude">智谱官方文档</a>，修改 <code>settings.json</code>：</p>
+
+<pre lang="json" caption="~/.claude/settings.json"><code>{
+  "env": {
+    "ANTHROPIC_AUTH_TOKEN": "你的智谱 API Key",
+    "ANTHROPIC_BASE_URL": "https://open.bigmodel.cn/api/anthropic",
+    "API_TIMEOUT_MS": "3000000",
+    "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": 1
+  }
+}</code></pre>
+
+<callout emoji="⚠️" background-color="light-yellow" border-color="yellow">
+  <p><b>安全提醒：</b>API Key 是敏感信息，切勿将其提交到 Git 仓库或分享给他人。建议使用环境变量或密钥管理工具存储。</p>
+</callout>
+
+<h2>1.5 常用快捷键</h2>
+
+<p>以下是 Claude Code 交互中的核心快捷键，掌握它们能大幅提升效率：</p>
+
+<sheet sheet-id="QdTaul" token="XZlisJ4fJhyAy5te83Jcp5p5nMe"></sheet>
+
+<p><code>Shift+Tab</code> 可在以下三种模式间循环切换：</p>
+
+<table>
+  <colgroup><col span="2" width="120"/><col span="1" width="360"/></colgroup>
+  <thead>
+    <tr><th background-color="light-gray">模式</th><th background-color="light-gray">图标</th><th background-color="light-gray">说明</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Accept Edits</td><td>⏵⏵</td><td>自动接受所有文件编辑修改（无需手动确认）</td></tr>
+    <tr><td>Plan Mode</td><td>⏸</td><td>进入计划模式，先规划再执行，不直接修改代码</td></tr>
+    <tr><td>Auto Mode</td><td>⏵⏵</td><td>自动模式，AI 评估操作并自动批准安全的权限请求</td></tr>
+  </tbody>
+</table>
+
+<hr/>
+
+<h1>第二部分：开发工具链</h1>
+
+<h2>2.1 Git 版本控制基础</h2>
+
+<p>GUI 和命令行本质上相通——理解底层命令才能灵活运用。以下是日常最高频的 Git 操作。</p>
+
+<h3>回退操作</h3>
+
+<p>回退到上一个 commit：</p>
+
+<pre lang="bash"><code>git reset --hard HEAD~1</code></pre>
+
+<p>回退到指定 commit：</p>
+
+<pre lang="bash"><code>git reset --hard ffdf8b9</code></pre>
+
+<h3>终极后悔日志</h3>
+
+<p>即使 reset 之后，Git 也保留了所有操作记录：</p>
+
+<pre lang="bash"><code>git reflog</code></pre>
+
+<p>通过 <code>git reflog</code> 可以看到所有历史 commit ID，然后用 <code>git reset --hard &lt;id&gt;</code> 在任意版本间自由穿梭——Git 世界里没有真正的"丢失"。</p>
+
+<h3>分支与合并</h3>
+
+<p>在新分支中开发功能，完成后切回 main 并合并：</p>
+
+<pre lang="bash"><code>git checkout -b add-new-feature
+# ... 开发完成后 ...
+git checkout main
+git merge add-new-feature</code></pre>
+
+<callout emoji="🎹">
+  <p>合并后，main 分支便包含了新分支的所有改动。保持 main 稳定、在分支中实验，是 Git 工作流的核心原则。</p>
+</callout>
+
+<h2>2.2 Superpowers — 软件开发方法论</h2>
+
+<p><a href="https://github.com/obra/superpowers">Superpowers</a> 是一套完整的 AI 辅助软件开发方法论，通过一组可组合的 Skills 将编码流程标准化。</p>
+
+<p>安装后执行 <code>/reload-skills</code>，可用的核心 Skills：</p>
+
+<callout emoji="⚽">
+  <ul>
+    <li><b>brainstorming</b> — 写代码前先探索需求和设计方案</li>
+    <li><b>writing-plans</b> — 有 spec 后制定实现计划</li>
+    <li><b>test-driven-development</b> — 先写测试，再写实现（TDD）</li>
+    <li><b>executing-plans</b> — 按计划分步执行，带检查点</li>
+    <li><b>subagent-driven-development</b> — 用多个子 Agent 并行执行</li>
+    <li><b>systematic-debugging</b> — 遇到 bug 系统化定位而非猜测</li>
+    <li><b>verification-before-completion</b> — 声称完成前先跑验证</li>
+    <li><b>requesting-code-review</b> — 大功能完成或合并前请求审查</li>
+    <li><b>receiving-code-review</b> — 收到反馈后严谨验证而非盲目采纳</li>
+    <li><b>using-git-worktrees</b> — 用 worktree 隔离 feature 开发</li>
+    <li><b>dispatching-parallel-agents</b> — 并行派发多个独立子任务</li>
+    <li><b>finishing-a-development-branch</b> — 合并/PR/清理决策</li>
+  </ul>
+</callout>
+
+<h2>2.3 Matt Pocock — 日常开发工作流</h2>
+
+<p><a href="https://github.com/mattpocock/skills">Matt Pocock Skills</a> 提供了一套实战验证的开发流程。中文社区版本安装：</p>
+
+<pre lang="bash" caption="安装"><code>npx skills@latest add vinvcn/mattpocock-skills-zh-CN</code></pre>
+
+<p>安装后在界面中用上下键选择、空格勾选、回车确认，然后初始化：</p>
+
+<pre lang="bash"><code>/setup-matt-pocock-skills
+/reload-skills</code></pre>
+
+<p>推荐日常开发节奏：</p>
+
+<pre lang="bash"><code>1. /grill-with-docs     ← 先让 AI 拷问你，把领域语言落到 CONTEXT.md
+2. /to-prd              ← 把对话凝结成正式 PRD 提交 issue
+3. /to-issues           ← 拆成垂直切片 issue，可以并行实现
+4. 逐个 issue：
+     /tdd              ← red-green-refactor 循环实现
+     /diagnose         ← 遇到难 bug 用这个
+5. 每周一次：/improve-codebase-architecture</code></pre>
+
+<callout emoji="💡">
+  <p><b>提示：</b>实际使用中可以跳过 <code>/to-prd</code>（除非需要正式文档给他人 review）。<code>grill-with-docs</code> 的对话已包含足够的设计决策，<code>/to-issues</code> 可以直接从上下文拆 issue。</p>
+</callout>
+
+<h2>2.4 更多 Skill 资源</h2>
+
+<p>以下资源可根据需要选用，扩展 AI 编程助手的领域能力：</p>
+
+<table>
+  <colgroup><col span="1" width="150"/><col span="1" width="150"/><col span="1" width="300"/></colgroup>
+  <thead>
+    <tr><th background-color="light-gray">资源</th><th background-color="light-gray">作者/来源</th><th background-color="light-gray">说明</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><a href="https://github.com/multica-ai/andrej-karpathy-skills/blob/main/README.zh.md">卡帕西 CLAUDE.md</a></td><td>Andrej Karpathy</td><td>AI 教父级人物的 Claude Code 配置，包含大量实用提示词技巧</td></tr>
+    <tr><td><a href="https://github.com/vercel-labs/skills/tree/main/skills/find-skills">查找 Skill</a></td><td>Vercel Labs</td><td>从开放生态中搜索、安装 Skill 的命令行工具</td></tr>
+    <tr><td><a href="https://github.com/vercel/next.js/tree/canary/.agents/skills/update-docs">技术文档更新</a></td><td>Vercel / Next.js</td><td>根据源码变更自动分析并更新文档，保持代码与文档同步</td></tr>
+    <tr><td><a href="https://github.com/K-Dense-AI/scientific-agent-skills">科学代理人</a></td><td>K-Dense-AI</td><td>覆盖生物信息学、化学、医学影像、材料科学等 20+ 领域的专业 Skills</td></tr>
+    <tr><td><a href="https://github.com/google-gemini/gemini-cli/blob/main/.gemini/skills/code-reviewer/SKILL.md">代码审查/PR</a></td><td>Google Gemini</td><td>引导并自动化创建高质量、符合规范的 Pull Request</td></tr>
+  </tbody>
+</table>
+
+<hr/>
+
+<h1>第三部分：实战 — 鲜花坊落地页</h1>
+
+<p>本章记录了同一个需求（"创建 lcc 的鲜花坊落地页"）在三种不同配置下的效果对比，直观展示 CLAUDE.md 和 SKILL.md 对 AI 输出质量的影响。</p>
+
+<h2>3.1 裸奔：无 CLAUDE.md</h2>
+
+<p>工作空间没有任何配置文件，直接向 AI 发送需求：</p>
+
+<callout emoji="🍰">
+  <p>"帮我创建并设计一个鲜花店的落地页，叫做 lcc 的鲜花坊"</p>
+</callout>
+
+<p>效果如下——一个基础页面，能用但说不上出彩：</p>
+
+<img name="350f6a89-5d89-4de4-9ca4-15d0012fc912.png" mime="image/png" scale="1.000000" src="KdzBbkq88olhsTxXKTOciW6mnac"/>
+
+<h2>3.2 进阶：加入大佬的 CLAUDE.md</h2>
+
+<p>引入 <a href="https://github.com/multica-ai/andrej-karpathy-skills/blob/main/README.zh.md">Andrej Karpathy 的 CLAUDE.md</a> 配置，再次发送同样需求：</p>
+
+<callout emoji="🍰">
+  <p>"帮我创建并设计一个鲜花店的落地页，叫做 lcc 的鲜花坊"</p>
+</callout>
+
+<img name="8fcc92e7-328c-4670-912b-a2f3c2bf7aa9.png" mime="image/png" scale="1.000000" src="H2CsbSX3toBPOlxTRHycPwMnnrg"/>
+
+<p>坦白说，两版差距不大。CLAUDE.md 主要优化的是编码流程和规范，对纯前端视觉输出的提升有限。</p>
+
+<h2>3.3 蜕变：加入前端 SKILL.md</h2>
+
+<p>关键一步——引入 <a href="https://github.com/anthropics/skills/blob/main/skills/frontend-design/SKILL.md">Anthropic 官方前端设计 Skill</a>。这个 Skill 包含前端设计的最佳实践，能显著提升 UI 质量。</p>
+
+<p>工作空间目录结构如下：</p>
+
+<img name="image.png" mime="image/png" scale="0.501972" src="XFesbikfbo9N7uxpTvAceVq6nef"/>
+
+<p>加载 Skills：</p>
+
+<pre lang="bash"><code>/reload-skills</code></pre>
+
+<p>再次发送需求后，可以看到前端设计 Skill 被正确触发：</p>
+
+<img name="image.png" mime="image/png" scale="1.000000" src="NXshbE4avoJvnfxuVivcgOlLnbd"/>
+
+<p>最终效果——带交互动效，视觉层次丰富，确实是质的飞跃：</p>
+
+<img name="image.png" mime="image/png" scale="1.000000" src="PZDybxJ7ioTfskx9nXecpptAn8c"/>
+
+<callout emoji="🏁" background-color="light-green" border-color="green">
+  <h3>总结</h3>
+  <ul>
+    <li><b>裸奔 prompt</b>：能跑，但平庸</li>
+    <li><b>+ CLAUDE.md</b>：流程改善，视觉提升有限</li>
+    <li><b>+ SKILL.md</b>：质的飞跃——Skill 是让 AI 输出高质量的真正杠杆</li>
+  </ul>
+  <p><b>核心经验：</b>CLAUDE.md 负责"怎么做事"，SKILL.md 负责"怎么做好某件具体的事"。两者搭配，才能发挥 AI 编程助手的最大效能。</p>
+</callout>
+
+<hr/>
+
+<h2>附录：资源链接汇总</h2>
+
+<ul>
+  <li><b>Claude Code 安装：</b><a href="https://claude.ai/install.sh">https://claude.ai/install.sh</a></li>
+  <li><b>DeepSeek API：</b><a href="https://platform.deepseek.com/api_keys">https://platform.deepseek.com/api_keys</a></li>
+  <li><b>DeepSeek 接入文档：</b><a href="https://api-docs.deepseek.com/zh-cn/quick_start/agent_integrations/claude_code">官方文档</a></li>
+  <li><b>智谱 GLM API：</b><a href="https://bigmodel.cn/special_area">https://bigmodel.cn/special_area</a></li>
+  <li><b>智谱接入文档：</b><a href="https://docs.bigmodel.cn/cn/guide/develop/claude">官方文档</a></li>
+  <li><b>Superpowers：</b><a href="https://github.com/obra/superpowers">github.com/obra/superpowers</a></li>
+  <li><b>Matt Pocock Skills：</b><a href="https://github.com/mattpocock/skills">github.com/mattpocock/skills</a></li>
+  <li><b>卡帕西 CLAUDE.md：</b><a href="https://github.com/multica-ai/andrej-karpathy-skills">github.com/multica-ai/andrej-karpathy-skills</a></li>
+  <li><b>前端设计 Skill：</b><a href="https://github.com/anthropics/skills/blob/main/skills/frontend-design/SKILL.md">github.com/anthropics/skills</a></li>
+</ul>

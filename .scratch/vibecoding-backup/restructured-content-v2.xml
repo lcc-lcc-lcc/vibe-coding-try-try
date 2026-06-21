@@ -1,0 +1,360 @@
+<title>vibecoding 入门指南</title>
+
+<h1 align="center">vibecoding 入门指南</h1>
+
+<p align="center"><em>从环境搭建到工具链配置，再到实战交付——用 AI 辅助编程完成一个完整的强化学习训练项目。</em></p>
+
+<hr/>
+
+<h1>第一部分：环境搭建</h1>
+
+<h2>1.1 安装 Claude Code</h2>
+
+<p>Claude Code 是 Anthropic 官方出品的 AI 编程助手 CLI，支持直接在终端中与 AI 对话并操作代码。Ubuntu 24.04 下安装非常简单——无需提前安装 Node.js，一行命令即可完成：</p>
+
+<pre lang="bash" caption="安装 Claude Code"><code>curl -fsSL https://claude.ai/install.sh | bash</code></pre>
+
+<p>安装完成后，验证版本：</p>
+
+<pre lang="bash"><code>claude --version</code></pre>
+
+<h2>1.2 大模型选型对比</h2>
+
+<p>Claude Code 默认使用 Anthropic 官方模型，但通过配置 <code>ANTHROPIC_BASE_URL</code> 可以接入国产大模型。下表对比了当前热门选项：</p>
+
+<sheet sheet-id="bRScb8" token="XZlisJ4fJhyAy5te83Jcp5p5nMe"></sheet>
+
+<p>建议选择包月套餐，性价比高于按量付费。</p>
+
+<h2>1.3 接入 DeepSeek</h2>
+
+<p>首先在 DeepSeek 官网获取 API Key：<a href="https://platform.deepseek.com/api_keys">https://platform.deepseek.com/api_keys</a></p>
+
+<p>创建 Claude Code 配置目录并编辑 <code>settings.json</code>：</p>
+
+<pre lang="bash" caption="创建配置文件"><code>mkdir -p ~/.claude
+gedit ~/.claude/settings.json</code></pre>
+
+<p>参考 <a href="https://api-docs.deepseek.com/zh-cn/quick_start/agent_integrations/claude_code">DeepSeek 官方文档</a>，填入以下配置：</p>
+
+<pre lang="json" caption="~/.claude/settings.json"><code>{
+  "env": {
+    "ANTHROPIC_BASE_URL": "https://api.deepseek.com/anthropic",
+    "ANTHROPIC_AUTH_TOKEN": "你的 DeepSeek API Key",
+    "ANTHROPIC_MODEL": "deepseek-v4-pro[1m]",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "deepseek-v4-pro[1m]",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "deepseek-v4-pro[1m]",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "deepseek-v4-flash",
+    "CLAUDE_CODE_SUBAGENT_MODEL": "deepseek-v4-flash",
+    "CLAUDE_CODE_EFFORT_LEVEL": "max"
+  }
+}</code></pre>
+
+<callout emoji="🌰" background-color="light-blue" border-color="blue">
+  <h3>Anthropic 模型映射规则</h3>
+  <p>当你使用 Anthropic API 兼容端点时，DeepSeek 会自动映射模型名：</p>
+  <ul>
+    <li><code>claude-opus-*</code> → <code>deepseek-v4-pro</code></li>
+    <li><code>claude-haiku-*</code> / <code>claude-sonnet-*</code> → <code>deepseek-v4-flash</code></li>
+  </ul>
+  <p>这意味着你只需改 <code>base_url</code> 和 <code>api_key</code>，无需修改任何模型名即可接入。</p>
+</callout>
+
+<p>配置完成后打开 Claude Code，可以看到已成功接入 DeepSeek：</p>
+
+<img name="image.png" mime="image/png" scale="1.000000" src="MPkbbGkqponATcxBnUTcg8Rznke"/>
+
+<h2>1.4 接入智谱 GLM</h2>
+
+<p>在智谱官网购买 API 额度：<a href="https://bigmodel.cn/special_area">https://bigmodel.cn/special_area</a></p>
+
+<p>参考 <a href="https://docs.bigmodel.cn/cn/guide/develop/claude">智谱官方文档</a>，修改 <code>settings.json</code>：</p>
+
+<pre lang="json" caption="~/.claude/settings.json"><code>{
+  "env": {
+    "ANTHROPIC_AUTH_TOKEN": "你的智谱 API Key",
+    "ANTHROPIC_BASE_URL": "https://open.bigmodel.cn/api/anthropic",
+    "API_TIMEOUT_MS": "3000000",
+    "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": 1
+  }
+}</code></pre>
+
+<callout emoji="⚠️" background-color="light-yellow" border-color="yellow">
+  <p><b>安全提醒：</b>API Key 是敏感信息，切勿将其提交到 Git 仓库或分享给他人。建议使用环境变量或密钥管理工具存储。</p>
+</callout>
+
+<h2>1.5 常用快捷键</h2>
+
+<p>以下是 Claude Code 交互中的核心快捷键，掌握它们能大幅提升效率：</p>
+
+<sheet sheet-id="QdTaul" token="XZlisJ4fJhyAy5te83Jcp5p5nMe"></sheet>
+
+<p><code>Shift+Tab</code> 可在以下三种模式间循环切换：</p>
+
+<table>
+  <colgroup><col span="2" width="120"/><col span="1" width="360"/></colgroup>
+  <thead>
+    <tr><th background-color="light-gray">模式</th><th background-color="light-gray">图标</th><th background-color="light-gray">说明</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Accept Edits</td><td>⏵⏵</td><td>自动接受所有文件编辑修改（无需手动确认）</td></tr>
+    <tr><td>Plan Mode</td><td>⏸</td><td>进入计划模式，先规划再执行，不直接修改代码</td></tr>
+    <tr><td>Auto Mode</td><td>⏵⏵</td><td>自动模式，AI 评估操作并自动批准安全的权限请求</td></tr>
+  </tbody>
+</table>
+
+<hr/>
+
+<h1>第二部分：开发工具链</h1>
+
+<h2>2.1 Git 版本控制基础</h2>
+
+<p>GUI 和命令行本质上相通——理解底层命令才能灵活运用。以下是日常最高频的 Git 操作。</p>
+
+<h3>回退操作</h3>
+
+<p>回退到上一个 commit：</p>
+
+<pre lang="bash"><code>git reset --hard HEAD~1</code></pre>
+
+<p>回退到指定 commit：</p>
+
+<pre lang="bash"><code>git reset --hard ffdf8b9</code></pre>
+
+<h3>终极后悔日志</h3>
+
+<p>即使 reset 之后，Git 也保留了所有操作记录：</p>
+
+<pre lang="bash"><code>git reflog</code></pre>
+
+<p>通过 <code>git reflog</code> 可以看到所有历史 commit ID，然后用 <code>git reset --hard &lt;id&gt;</code> 在任意版本间自由穿梭——Git 世界里没有真正的"丢失"。</p>
+
+<h3>分支与合并</h3>
+
+<p>在新分支中开发功能，完成后切回 main 并合并：</p>
+
+<pre lang="bash"><code>git checkout -b add-new-feature
+# ... 开发完成后 ...
+git checkout main
+git merge add-new-feature</code></pre>
+
+<callout emoji="🎹">
+  <p>合并后，main 分支便包含了新分支的所有改动。保持 main 稳定、在分支中实验，是 Git 工作流的核心原则。</p>
+</callout>
+
+<h2>2.2 Superpowers — 软件开发方法论</h2>
+
+<p><a href="https://github.com/obra/superpowers">Superpowers</a> 是一套完整的 AI 辅助软件开发方法论，通过一组可组合的 Skills 将编码流程标准化。</p>
+
+<p>安装后执行 <code>/reload-skills</code>，可用的核心 Skills：</p>
+
+<callout emoji="⚽">
+  <ul>
+    <li><b>brainstorming</b> — 写代码前先探索需求和设计方案</li>
+    <li><b>writing-plans</b> — 有 spec 后制定实现计划</li>
+    <li><b>test-driven-development</b> — 先写测试，再写实现（TDD）</li>
+    <li><b>executing-plans</b> — 按计划分步执行，带检查点</li>
+    <li><b>subagent-driven-development</b> — 用多个子 Agent 并行执行</li>
+    <li><b>systematic-debugging</b> — 遇到 bug 系统化定位而非猜测</li>
+    <li><b>verification-before-completion</b> — 声称完成前先跑验证</li>
+    <li><b>requesting-code-review</b> — 大功能完成或合并前请求审查</li>
+    <li><b>receiving-code-review</b> — 收到反馈后严谨验证而非盲目采纳</li>
+    <li><b>using-git-worktrees</b> — 用 worktree 隔离 feature 开发</li>
+    <li><b>dispatching-parallel-agents</b> — 并行派发多个独立子任务</li>
+    <li><b>finishing-a-development-branch</b> — 合并/PR/清理决策</li>
+  </ul>
+</callout>
+
+<h2>2.3 Matt Pocock — 日常开发工作流</h2>
+
+<p><a href="https://github.com/mattpocock/skills">Matt Pocock Skills</a> 提供了一套实战验证的开发流程。中文社区版本安装：</p>
+
+<pre lang="bash" caption="安装"><code>npx skills@latest add vinvcn/mattpocock-skills-zh-CN</code></pre>
+
+<p>安装后在界面中用上下键选择、空格勾选、回车确认，然后初始化：</p>
+
+<pre lang="bash"><code>/setup-matt-pocock-skills
+/reload-skills</code></pre>
+
+<p>推荐日常开发节奏：</p>
+
+<pre lang="bash"><code>1. /grill-with-docs     ← 先让 AI 拷问你，把领域语言落到 CONTEXT.md
+2. /to-prd              ← 把对话凝结成正式 PRD 提交 issue
+3. /to-issues           ← 拆成垂直切片 issue，可以并行实现
+4. 逐个 issue：
+     /tdd              ← red-green-refactor 循环实现
+     /diagnose         ← 遇到难 bug 用这个
+5. 每周一次：/improve-codebase-architecture</code></pre>
+
+<callout emoji="💡">
+  <p><b>提示：</b>实际使用中可以跳过 <code>/to-prd</code>（除非需要正式文档给他人 review）。<code>grill-with-docs</code> 的对话已包含足够的设计决策，<code>/to-issues</code> 可以直接从上下文拆 issue。</p>
+</callout>
+
+<h2>2.4 更多 Skill 资源</h2>
+
+<p>以下资源可根据需要选用，扩展 AI 编程助手的领域能力：</p>
+
+<table>
+  <colgroup><col span="1" width="150"/><col span="1" width="150"/><col span="1" width="300"/></colgroup>
+  <thead>
+    <tr><th background-color="light-gray">资源</th><th background-color="light-gray">作者/来源</th><th background-color="light-gray">说明</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><a href="https://github.com/multica-ai/andrej-karpathy-skills/blob/main/README.zh.md">卡帕西 CLAUDE.md</a></td><td>Andrej Karpathy</td><td>AI 教父级人物的 Claude Code 配置，包含大量实用提示词技巧</td></tr>
+    <tr><td><a href="https://github.com/vercel-labs/skills/tree/main/skills/find-skills">查找 Skill</a></td><td>Vercel Labs</td><td>从开放生态中搜索、安装 Skill 的命令行工具</td></tr>
+    <tr><td><a href="https://github.com/vercel/next.js/tree/canary/.agents/skills/update-docs">技术文档更新</a></td><td>Vercel / Next.js</td><td>根据源码变更自动分析并更新文档，保持代码与文档同步</td></tr>
+    <tr><td><a href="https://github.com/K-Dense-AI/scientific-agent-skills">科学代理人</a></td><td>K-Dense-AI</td><td>覆盖生物信息学、化学、医学影像、材料科学等 20+ 领域的专业 Skills</td></tr>
+    <tr><td><a href="https://github.com/google-gemini/gemini-cli/blob/main/.gemini/skills/code-reviewer/SKILL.md">代码审查/PR</a></td><td>Google Gemini</td><td>引导并自动化创建高质量、符合规范的 Pull Request</td></tr>
+  </tbody>
+</table>
+
+<hr/>
+
+<h1>第三部分：实战 — G1 双足机器人强化学习训练</h1>
+
+<p>本章记录了使用 Matt Pocock 开发工作流，从零搭建 <b>Unitree G1 人形机器人 DWAQ 盲走训练环境</b>的完整过程。这是 vibecoding 方法论在强化学习科研领域的真实应用。</p>
+
+<h2>3.1 项目背景</h2>
+
+<p><b>G1DWAQ2mjlab</b> 是一个强化学习项目，目标是在 mjlab 训练框架上实现 G1 人形机器人的<b>盲走（Blind Walking）</b>——不依赖激光雷达等外部传感器，仅凭本体感觉在崎岖地形上稳定行走。</p>
+
+<p>核心算法是 <b>DWAQ</b>（Deep Variational Autoencoder for Walking），通过 β-VAE 编码器从本体感觉历史中推断隐环境状态。</p>
+
+<table>
+  <colgroup><col span="1" width="150"/><col span="1" width="450"/></colgroup>
+  <thead>
+    <tr><th background-color="light-gray">项目信息</th><th background-color="light-gray">详情</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>机器人</td><td>Unitree G1，29 自由度（双腿 12 + 双臂 14 + 腰部 3）</td></tr>
+    <tr><td>训练框架</td><td>mjlab（基于 MuJoCo MJLabs API）</td></tr>
+    <tr><td>核心算法</td><td>DWAQ — Asymmetric Actor-Critic + β-VAE</td></tr>
+    <tr><td>任务</td><td>盲走速度跟踪（纯本体感觉，无 terrain scanning）</td></tr>
+  </tbody>
+</table>
+
+<h2>3.2 工作流实战</h2>
+
+<h3>Step 1: 安装与初始化</h3>
+
+<pre lang="bash"><code>npx skills@latest add vinvcn/mattpocock-skills-zh-CN
+/setup-matt-pocock-skills
+/reload-skills</code></pre>
+
+<p>在界面中用上下键选择、空格勾选、回车确认。</p>
+
+<h3>Step 2: /grill-with-docs — 领域建模</h3>
+
+<p>使用 <code>/grill-with-docs</code> 与 AI 进行多轮深度访谈。AI 围绕项目追问关键问题：G1 有多少自由度？什么是盲走？DWAQ VAE Encoder 的输入输出？Asymmetric Actor-Critic 的部署差异？</p>
+
+<p>几轮下来，得到三份核心文档：</p>
+
+<table>
+  <colgroup><col span="1" width="120"/><col span="1" width="480"/></colgroup>
+  <thead>
+    <tr><th background-color="light-gray">文档</th><th background-color="light-gray">内容</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><b>CONTEXT.md</b></td><td>领域语言字典——G1、DWAQ、Blind walking、Terrain curriculum 等核心术语的精确定义</td></tr>
+    <tr><td><b>CLAUDE.md</b></td><td>行为准则与核心规则——先检查 skill、设计先于编码、TDD、验证先于完成</td></tr>
+    <tr><td><b>ADRs</b></td><td>架构决策记录——为什么选 mjlab、为什么分两阶段迁移</td></tr>
+  </tbody>
+</table>
+
+<h3>Step 2.1: /to-prd — 生成 PRD</h3>
+
+<p>用 <code>/to-prd</code> 将访谈内容综合为正式 PRD，发布到 issue tracker：</p>
+
+<p>PRD 明确了：</p>
+<ul>
+  <li><b>Phase 1</b>：环境配置 + Reward 函数（用标准 PPO 跑 baseline）</li>
+  <li><b>Phase 2</b>：网络结构 + DWAQPPO 算法（VAE + KL 散度）</li>
+  <li>Actor 盲走观测 100 维（无 height_scan），Critic 特权观测含地形信息</li>
+  <li>10 个 DWAQ 专属 reward 函数规格 + 三层验证标准</li>
+</ul>
+
+<h3>Step 3: /to-issues — 垂直切片</h3>
+
+<p>用 <code>/to-issues</code> 将 PRD 拆分为可独立实现的 vertical slice issues：</p>
+
+<pre lang="bash"><code>.scratch/dwaq-migration/issues/
+├── 01-obs-config-skeleton.md   ← 观测配置骨架
+├── 02-dwaq-rewards.md          ← DWAQ 奖励体系
+└── 03-domain-rand-integration.md ← 域随机化集成</code></pre>
+
+<h3>Step 4: /tdd — 逐步实现验证</h3>
+
+<p>用 <code>/tdd</code> skill 逐个 issue 走 red-green-refactor 循环。每个 commit 都经过：先写测试确认失败（red）→ 实现代码确认通过（green）→ 审视代码改善结构（refactor）。</p>
+
+<p>Git 提交历史：</p>
+
+<pre lang="bash"><code>b265b1c feat(dwaq): 完成G1 DWAQ盲走环境第一阶段迁移
+eb21c2b feat: 新增DWAQ训练完整奖励体系与配套测试
+4d3fc49 feat(g1 dwaq): 添加地形和速度课程配置，含三组测试用例
+eeed8e0 feat: DWAQ Phase 1 完成 + Flat 变体 + git skill</code></pre>
+
+<h3>Step 5: /diagnose — 解决问题</h3>
+
+<p>遇到问题时用 <code>/diagnose</code> 系统化定位：Reproduce → Minimise → Hypothesise → Instrument → Fix → Regression-test。</p>
+
+<p>例如：地形课程配置校验失败 → 复现 → 缩小范围 → 定位到 <code>CurriculumCfg</code> 的 <code>min_max</code> 范围错误 → 修复 → 回归测试通过。</p>
+
+<h3>Step 6: 创建 git-with-changelog Skill</h3>
+
+<p>日常 <code>git commit</code> 不够规范，于是创建了自定义 Skill：<b>git-with-changelog</b>。每次提交自动遵循 conventional commits 格式、维护 CHANGELOG.md、追加 Co-Authored-By 签名。</p>
+
+<h2>3.3 最终交付</h2>
+
+<table>
+  <colgroup><col span="1" width="180"/><col span="1" width="420"/></colgroup>
+  <thead>
+    <tr><th background-color="light-gray">指标</th><th background-color="light-gray">结果</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>新增文件</td><td>3 个核心文件，0 个已有文件被修改</td></tr>
+    <tr><td>Actor 观测</td><td>100 维，纯本体感觉（无 height_scan）</td></tr>
+    <tr><td>Reward 函数</td><td>10 个 DWAQ 专属 + 11 个复用</td></tr>
+    <tr><td>测试覆盖</td><td>3 组测试全部通过</td></tr>
+    <tr><td>地形支持</td><td>ROUGH_TERRAINS 课程 + Plane flat 变体</td></tr>
+  </tbody>
+</table>
+
+<pre lang="bash" caption="验证命令"><code>python -c "from src.tasks.velocity.config.g1.g1_dwaq_env_cfg \
+  import unitree_g1_dwaq_env_cfg; cfg = unitree_g1_dwaq_env_cfg(); print('OK')"
+# 输出: OK</code></pre>
+
+<h2>3.4 核心经验</h2>
+
+<callout emoji="🏁" background-color="light-green" border-color="green">
+  <ol>
+    <li><b>grill-with-docs 是 0→1 的关键</b>：它不只是生成文档，而是强迫你把模糊想法变成精确定义。CONTEXT.md 写清楚后，AI 理解准确度直线上升。</li>
+    <li><b>to-issues 的垂直切片让并行成为可能</b>：三个 issue 互相独立，可用不同 Agent 同时推进。</li>
+    <li><b>TDD 在 RL 项目中同样有效</b>：reward 函数的测试提前暴露了符号错误和边界 bug，比训练到一半发现 loss 不收敛高效得多。</li>
+    <li><b>自定义 Skill 让流程持续优化</b>：git-with-changelog 把 commit 规范从"靠自觉"变成了"自动执行"。</li>
+  </ol>
+</callout>
+
+<hr/>
+
+<h2>附录：资源链接</h2>
+
+<h3>环境搭建</h3>
+<ul>
+  <li><b>Claude Code 安装：</b><a href="https://claude.ai/install.sh">https://claude.ai/install.sh</a></li>
+  <li><b>DeepSeek API：</b><a href="https://platform.deepseek.com/api_keys">https://platform.deepseek.com/api_keys</a></li>
+  <li><b>DeepSeek 接入文档：</b><a href="https://api-docs.deepseek.com/zh-cn/quick_start/agent_integrations/claude_code">官方文档</a></li>
+  <li><b>智谱 GLM API：</b><a href="https://bigmodel.cn/special_area">https://bigmodel.cn/special_area</a></li>
+  <li><b>智谱接入文档：</b><a href="https://docs.bigmodel.cn/cn/guide/develop/claude">官方文档</a></li>
+</ul>
+
+<h3>工具链</h3>
+<ul>
+  <li><b>Superpowers：</b><a href="https://github.com/obra/superpowers">github.com/obra/superpowers</a></li>
+  <li><b>Matt Pocock Skills：</b><a href="https://github.com/mattpocock/skills">github.com/mattpocock/skills</a></li>
+  <li><b>卡帕西 CLAUDE.md：</b><a href="https://github.com/multica-ai/andrej-karpathy-skills">github.com/multica-ai/andrej-karpathy-skills</a></li>
+</ul>
+
+<h3>本教程实战项目</h3>
+<ul>
+  <li><b>G1DWAQ2mjlab 远程仓库：</b><a href="https://github.com/lcc-lcc-lcc/vibe-coding-try-try">github.com/lcc-lcc-lcc/vibe-coding-try-try</a></li>
+</ul>

@@ -1,5 +1,20 @@
 # CHANGELOG
 
+## [2026-06-21] — 文档整理 + README
+
+### Added
+- `README.md` — 项目介绍（基于飞书第三部分 G1DWAQ 实战内容）
+- `.scratch/vibecoding-backup/` — 飞书 vibecoding 文档原始备份与整理版
+
+### Changed
+- 飞书文档 [vibecoding 入门指南](https://gcn7imo74co8.feishu.cn/docx/GeIed5LWKoeBdPxsI4kcg06pnje)：第三部分从鲜花坊落地页替换为 G1DWAQ 实战，新增附录含远程仓库地址
+
+### Operations
+- **Commit**: `6ae258d` — docs: 新增 README + 飞书 vibecoding 文档整理备份
+- **分支**: `main`
+
+---
+
 ## [2026-06-20] — DWAQ Phase 1 完成
 
 ### Added
