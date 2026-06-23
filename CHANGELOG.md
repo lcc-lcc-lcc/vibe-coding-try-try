@@ -1,5 +1,29 @@
 # CHANGELOG
 
+## [2026-06-23] — Skills 扩展 + VAE 教学输出
+
+### Added
+- `.claude/skills/agent-reach/` — Agent Reach 互联网搜索 skill（13 平台），SKILL.md 已中文化
+- `.claude/skills/humanizer-zh/` — 去 AI 写作痕迹 skill（基于 Wikipedia AI 写作特征指南）
+- `.teaching/` — VAE 教学 workspace：5 节 HTML 交互课件、18 个文章碎片、完整文章 `vae-dwaq-article.md`
+- `config/mcporter.json` — Agent Reach 搜索配置
+
+### Changed
+- `.claude/skills/teach/SKILL.md` — 新增术语规范：每个 lesson 内首次出现术语必须给出全称
+- 飞书文档 section 2.4 — 重写"更多 Skill 资源"表，补充 `npx skills add` 全称、安装量、Agent-Reach/bb-browser/planning-with-files 等 GitHub 热门项目
+- 飞书文档 section 4.1 — 合并 VAE 原理文章（含 5 节课件摘要 + 后记），经 `/writing-fragments` → `/writing-shape` → `/humanizer-zh` 流程产出
+- `.claude/skills/agent-reach/SKILL.md` — 全文中文化
+
+### Removed
+- `.agents/skills/edit-article/`、`.agents/skills/obsidian-vault/` — 已弃用 skills 清理
+- `.claude/skills/` 下 6 个已弃用 skill 软链接清理
+
+### Operations
+- **Commit**: `2328666` — feat: 新增 agent-reach skill + VAE 教学 workspace + teach skill 术语规范
+- **分支**: `main`
+
+---
+
 ## [2026-06-21] — 文档整理 + README
 
 ### Added
