@@ -5,6 +5,8 @@ description: 面向棘手 bug 和性能回退的纪律化 diagnosis loop。Repro
 
 # Diagnose
 
+> **语言要求**：默认中文回复（教程、文档、解释）；代码、命令、变量名、文件路径保持英文。
+
 处理困难 bug 的纪律。只有在理由明确时才跳过阶段。
 
 ## Phase 1 — Build a feedback loop

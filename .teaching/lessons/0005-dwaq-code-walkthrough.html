@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 0005 — DWAQ 代码走读</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:opsz@14..32&family=Noto+Serif+SC:wght@400;600;700&display=swap');
+
+  :root {
+    --text: #1a1a1a; --muted: #5a5a5a; --accent: #2563eb;
+    --bg: #fdfdfc; --card: #f6f5f4; --border: #e2e1e0;
+    --correct: #16a34a; --incorrect: #dc2626; --highlight: #fef9c3; --warn: #f59e0b;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', 'Noto Serif SC', serif;
+    color: var(--text); background: var(--bg);
+    line-height: 1.7; max-width: 760px;
+    margin: 0 auto; padding: 48px 24px 96px;
+  }
+
+  h1 { font-size: 1.75rem; font-weight: 700; margin-bottom: 4px; letter-spacing: -0.02em; }
+  h2 { font-size: 1.2rem; font-weight: 600; margin: 40px 0 12px; border-bottom: 2px solid var(--border); padding-bottom: 6px; }
+  h3 { font-size: 1.05rem; font-weight: 600; margin: 28px 0 8px; }
+
+  p { margin: 12px 0; }
+  a { color: var(--accent); text-decoration: none; border-bottom: 1px solid var(--accent); }
+  a:hover { background: var(--highlight); }
+
+  .meta {
+    color: var(--muted); font-size: 0.875rem; margin-bottom: 32px;
+    display: flex; gap: 16px; flex-wrap: wrap;
+  }
+  .meta span { background: var(--card); padding: 2px 10px; border-radius: 4px; }
+
+  .callout {
+    background: var(--card); border-left: 3px solid var(--accent);
+    padding: 16px 20px; margin: 24px 0; border-radius: 0 6px 6px 0; font-size: 0.95rem;
+  }
+  .callout.warn { border-left-color: var(--warn); }
+
+  .diagram {
+    background: var(--card); border: 1px solid var(--border);
+    padding: 20px 24px; margin: 20px 0; border-radius: 8px;
+    text-align: center; font-family: 'SF Mono', 'Fira Code', monospace;
+    font-size: 0.82rem; line-height: 1.9; white-space: pre; overflow-x: auto;
+  }
+
+  .formula {
+    background: #fafaf5; border: 1px solid var(--border);
+    padding: 14px 20px; margin: 16px 0; border-radius: 6px;
+    text-align: center; font-size: 1.05rem; overflow-x: auto;
+  }
+
+  .quiz {
+    background: #fafaf9; border: 1px solid var(--border);
+    padding: 20px 24px; margin: 28px 0; border-radius: 8px;
+  }
+  .quiz h3 { margin-top: 0; font-size: 1rem; display: flex; align-items: center; gap: 8px; }
+  .quiz h3::before { content: "✏️"; }
+  .quiz .q { margin: 14px 0 6px; font-weight: 600; }
+  .quiz label {
+    display: block; padding: 8px 12px; margin: 2px 0;
+    border-radius: 6px; cursor: pointer; transition: background 0.15s;
+  }
+  .quiz label:hover { background: #f0efed; }
+  .quiz input[type="radio"] { margin-right: 8px; }
+  .quiz button {
+    margin-top: 14px; padding: 8px 20px;
+    background: var(--accent); color: #fff; border: none;
+    border-radius: 6px; font-size: 0.9rem; cursor: pointer; font-weight: 600;
+  }
+  .quiz button:hover { opacity: 0.9; }
+  .quiz .result { margin-top: 10px; font-weight: 600; min-height: 1.5em; }
+
+  code {
+    background: #f0efed; padding: 1px 5px; border-radius: 3px;
+    font-family: 'SF Mono', 'Fira Code', monospace; font-size: 0.9em;
+  }
+  pre {
+    background: #1e1e1e; color: #e0e0e0; padding: 16px 20px;
+    border-radius: 6px; overflow-x: auto; margin: 16px 0; font-size: 0.83rem;
+    line-height: 1.55;
+  }
+
+  table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 0.9rem; }
+  th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border); }
+  th { font-weight: 600; background: var(--card); }
+
+  .file-ref {
+    font-size: 0.85rem; color: var(--muted); margin-top: -8px;
+  }
+
+  .refs { margin-top: 56px; padding-top: 24px; border-top: 2px solid var(--border); }
+  .refs h2 { border-bottom: none; margin-bottom: 16px; }
+  .refs li { margin: 6px 0; font-size: 0.925rem; }
+
+  .prev-next { margin-top: 40px; display: flex; justify-content: space-between; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<h1>Lesson 0005：DWAQ 代码走读</h1>
+
+<div class="meta">
+  <span>📅 2026-06-22</span>
+  <span>🎯 <a href="../MISSION.md">Mission: VAE 原理 + DWAQ 实战</a></span>
+  <span>📍 里程碑 5</span>
+  <span>⬅️ <a href="0004-pytorch-implementation.html">Lesson 0004</a></span>
+</div>
+
+<h2>1. 总览：VAE 在 DWAQ 中的角色</h2>
+
+<p>
+DWAQ (Deep Variational Autoencoder for Walking，深度变分自编码器行走) 的核心问题：<strong>G1 人形机器人如何在看不到地形的情况下稳定行走？</strong>
+</p>
+
+<div class="diagram">
+  ┌─────────────────────────────────────────────────────────┐
+  │                    DWAQ 系统架构                          │
+  │                                                         │
+  │  传感器 (IMU + 关节编码器)                                │
+  │      │                                                  │
+  │      ▼                                                  │
+  │  本体感觉 (proprioception) × 5 帧历史 = 480~500 维        │
+  │      │                                                  │
+  │      ▼                                                  │
+  │  ┌──────────────┐    ┌─────────────┐                    │
+  │  │  VAE Encoder │───▶│ 速度估计 (3) │ ← MSE 监督        │
+  │  │  (β-VAE)     │    │ latent (16)  │ ← KL 约束         │
+  │  └──────────────┘    └──────┬──────┘                    │
+  │                             │ z = [vel_est, latent] (19) │
+  │  当前观测 (96维) ───────────┤                           │
+  │                             ▼                           │
+  │                    ┌────────────────┐                    │
+  │                    │  Actor (MLP)   │                    │
+  │                    │  115 → 29 关节 │                    │
+  │                    └────────┬───────┘                    │
+  │                             ▼                           │
+  │                        关节目标位置 → PD 控制器 → 电机    │
+  └─────────────────────────────────────────────────────────┘
+</div>
+
+<p>VAE Encoder 是整个系统的"地形推理引擎"——它从 5 帧本体感觉历史中<strong>推断</strong>当前脚下的地形状态，而无需直接测量地形高度。</p>
+
+<div class="callout">
+<strong>本课目标：</strong>逐文件走读 DWAQ 的代码实现，理解每个文件在系统中的角色，最终能将 VAE 理论和实际工程代码对应起来。
+</div>
+
+<h2>2. 代码地图</h2>
+
+<p>DWAQ 相关代码分布在三个位置：</p>
+
+<table>
+  <tr><th>文件</th><th>角色</th><th>本课覆盖</th></tr>
+  <tr>
+    <td><a href="../../unitree_rl_mjlab/src/tasks/velocity/config/g1/g1_dwaq_env_cfg.py"><code>g1_dwaq_env_cfg.py</code></a></td>
+    <td>训练环境配置：盲走观测设计、DWAQ 奖励体系</td>
+    <td>§3</td>
+  </tr>
+  <tr>
+    <td><a href="../../unitree_rl_mjlab/src/tasks/velocity/config/g1/__init__.py"><code>__init__.py</code></a></td>
+    <td>任务注册：将 DWAQ 注册为 "Unitree-G1-DWAQ"</td>
+    <td>§4</td>
+  </tr>
+  <tr>
+    <td><a href="../../G1DWAQ_Lab/LeggedLabDeploy/deploy_dwaq.py"><code>deploy_dwaq.py</code></a></td>
+    <td>实物部署：完整的 VAE Encoder + Actor 网络、推理循环</td>
+    <td>§5</td>
+  </tr>
+</table>
+
+<h2>3. 训练端：盲走观测设计</h2>
+
+<p class="file-ref">📂 <a href="../../unitree_rl_mjlab/src/tasks/velocity/config/g1/g1_dwaq_env_cfg.py"><code>g1_dwaq_env_cfg.py</code></a></p>
+
+<h3>3.1 Actor 观测——"只给本体感觉"</h3>
+
+<pre>
+actor_terms = {
+    "base_ang_vel":      <span style="color: #6a9955;"># IMU 角速度 (3维)</span>
+    "projected_gravity": <span style="color: #6a9955;"># 重力方向 (3维)</span>
+    "command":           <span style="color: #6a9955;"># 速度指令 vx/vy/yaw (3维)</span>
+    "phase":             <span style="color: #6a9955;"># 步态相位 sin/cos 左右腿 (4维)</span>
+    "joint_pos":         <span style="color: #6a9955;"># 关节位置 (29维)</span>
+    "joint_vel":         <span style="color: #6a9955;"># 关节速度 (29维)</span>
+    "actions":           <span style="color: #6a9955;"># 上一步动作 (29维)</span>
+}
+<span style="color: #6a9955;"># 总计: 100 维。没有 height_scan，没有 base_lin_vel —— 真正的盲走</span>
+</pre>
+
+<h3>3.2 Critic 观测——"训练时偷偷看答案"</h3>
+
+<pre>
+critic_terms = {
+    **actor_terms,               <span style="color: #6a9955;"># Actor 全部 (100维)</span>
+    "base_lin_vel":              <span style="color: #6a9955;"># 真实速度 (3维) —— VAE 速度估计的监督信号</span>
+    "height_scan":               <span style="color: #6a9955;"># 地形高度扫描 (187维) —— 特权信息</span>
+    "foot_height":               <span style="color: #6a9955;"># 脚底高度 (2维)</span>
+    "foot_air_time":             <span style="color: #6a9955;"># 脚底腾空时间 (2维)</span>
+    "foot_contact":              <span style="color: #6a9955;"># 脚底接触标志 (2维)</span>
+    "foot_contact_forces":       <span style="color: #6a9955;"># 接触力 (6维)</span>
+}
+<span style="color: #6a9955;"># 总计 ~302 维。训练时 Critic 可见全部，部署时丢弃 Critic。</span>
+</pre>
+
+<div class="callout">
+<strong>这就是 DWAQ 的非对称 Actor-Critic (Asymmetric Actor-Critic) 设计：</strong>
+Actor 在训练时通过 Critic 的"特权视角"间接学习如何从本体感觉推断地形信息。
+β-VAE Encoder 是这个推断过程的显式化——它把"从历史推断地形"变成了一个可训练的 latent 编码任务。
+</div>
+
+<h3>3.3 ObservationGroupCfg 中的关键参数</h3>
+
+<pre>
+observations = {
+    "actor": ObservationGroupCfg(
+        terms=actor_terms,
+        concatenate_terms=True,
+        enable_corruption=True,   <span style="color: #6a9955;"># 训练时加噪声</span>
+        history_length=1,         <span style="color: #6a9955;"># 当前帧 + 1 帧历史 = 环境侧只提供最近 2 帧</span>
+    ),
+}
+</pre>
+
+<p>
+注意 <code>history_length=1</code>——环境侧只保留最近 2 帧（当前 + 1 历史）。5 帧历史缓冲区是 <strong>VAE Encoder 自己维护的</strong>，在 PPO Runner 或部署代码中管理。这体现了"环境提供原始观测，算法管理历史窗口"的职责分离。
+</p>
+
+<h2>4. 任务注册</h2>
+
+<p class="file-ref">📂 <a href="../../unitree_rl_mjlab/src/tasks/velocity/config/g1/__init__.py"><code>__init__.py</code></a></p>
+
+<pre>
+<span style="color: #6a9955;"># unitree_g1/__init__.py</span>
+register_mjlab_task(
+    task_id="Unitree-G1-DWAQ",              <span style="color: #6a9955;"># 命令行: python scripts/train.py Unitree-G1-DWAQ</span>
+    env_cfg=unitree_g1_dwaq_env_cfg(),      <span style="color: #6a9955;"># 训练环境配置</span>
+    play_env_cfg=unitree_g1_dwaq_env_cfg(play=True),  <span style="color: #6a9955;"># 回放/部署环境配置</span>
+    rl_cfg=unitree_g1_ppo_runner_cfg(),     <span style="color: #6a9955;"># PPO 算法配置（DWAQ 用标准 PPO 超参）</span>
+    runner_cls=VelocityOnPolicyRunner,      <span style="color: #6a9955;"># 速度任务专用 Runner</span>
+)
+</pre>
+
+<p>
+DWAQ 目前使用标准 PPO 算法。VAE 相关的 loss（重建 + MSE + β·KL）属于 <strong>Phase 2</strong> 的 DWAQPPO，尚未在当前代码库中实现——当前 Phase 1 通过精心设计的观测和奖励体系实现了盲走，VAE Encoder 主要在部署侧发挥作用。
+</p>
+
+<h2>5. 部署端：完整的 VAE Encoder 实现</h2>
+
+<p class="file-ref">📂 <a href="../../G1DWAQ_Lab/LeggedLabDeploy/deploy_dwaq.py"><code>deploy_dwaq.py</code></a></p>
+
+<p>这是 DWAQ 代码中 <strong>VAE 实现最完整</strong> 的地方。关键类 <code>ActorCritic_DWAQ</code>：</p>
+
+<h3>5.1 网络结构</h3>
+
+<pre>
+class ActorCritic_DWAQ(nn.Module):
+    def __init__(self, ...):
+        <span style="color: #6a9955;"># ── Actor：从 [latent_code | current_obs] 到动作 ──</span>
+        self.actor = nn.Sequential(
+            nn.Linear(num_actor_obs, 512), ELU,
+            nn.Linear(512, 256), ELU,
+            nn.Linear(256, 128), ELU,
+            nn.Linear(128, num_actions)         <span style="color: #6a9955;"># → 29 维关节目标</span>
+        )
+
+        <span style="color: #6a9955;"># ── VAE Encoder：共享特征提取 ──</span>
+        self.encoder = nn.Sequential(
+            nn.Linear(cenet_in_dim, 128), ELU,  <span style="color: #6a9955;"># 480 → 128</span>
+            nn.Linear(128, 64), ELU,            <span style="color: #6a9955;"># 128 → 64</span>
+        )
+
+        <span style="color: #6a9955;"># ── Encoder 四个输出头（μ, log σ² 各两组）──</span>
+        self.encode_mean_latent  = nn.Linear(64, cenet_out_dim - 3)  <span style="color: #6a9955;"># → μ_latent (16)</span>
+        self.encode_logvar_latent= nn.Linear(64, cenet_out_dim - 3)  <span style="color: #6a9955;"># → logvar_latent (16)</span>
+        self.encode_mean_vel     = nn.Linear(64, 3)                   <span style="color: #6a9955;"># → μ_vel (3)</span>
+        self.encode_logvar_vel   = nn.Linear(64, 3)                   <span style="color: #6a9955;"># → logvar_vel (3)</span>
+
+        <span style="color: #6a9955;"># ── Decoder（训练时用于重建损失，部署时不需要）──</span>
+        self.decoder = nn.Sequential(
+            nn.Linear(cenet_out_dim, 64), ELU,  <span style="color: #6a9955;"># 19 → 64</span>
+            nn.Linear(64, 128), ELU,            <span style="color: #6a9955;"># 64 → 128</span>
+            nn.Linear(128, obs_dim)             <span style="color: #6a9955;"># 128 → 96 (重建单帧观测)</span>
+        )
+</pre>
+
+<div class="callout">
+<strong>对应 Lesson 0003/0004 的理论：</strong>
+<ul>
+  <li><code>encode_mean_latent</code> + <code>encode_logvar_latent</code> → μ 和 log σ² 对 16 维 latent z</li>
+  <li><code>encode_mean_vel</code> + <code>encode_logvar_vel</code> → μ 和 log σ² 对 3 维速度估计</li>
+  <li>训练时用重参数化采样，<strong>部署时直接取 μ（均值）</strong>——这正是 Lesson 0003 讲的"推理用均值"</li>
+</ul>
+</div>
+
+<h3>5.2 推理时只用均值</h3>
+
+<pre>
+def cenet_forward(self, obs_history):
+    <span style="color: #6a9955;">"""VAE Encoder 前向（推理模式）"""</span>
+    distribution = self.encoder(obs_history)
+    mean_latent = self.encode_mean_latent(distribution)  <span style="color: #6a9955;"># 直接用 μ，不采样</span>
+    mean_vel = self.encode_mean_vel(distribution)         <span style="color: #6a9955;"># 直接用 μ</span>
+    code = torch.cat((mean_vel, mean_latent), dim=-1)    <span style="color: #6a9955;"># [3, 16] → 19 维</span>
+    return code
+</pre>
+
+<p>
+部署时不采样（不用 <code>logvar</code>），直接用 Encoder 输出的均值 μ 作为确定性编码。
+这与 Lesson 0003 和 0004 的 MNIST VAE 中"生成时用均值"的做法完全一致。
+</p>
+
+<h3>5.3 Actor 输入：latent code + 当前观测</h3>
+
+<pre>
+def act_inference(self, observations, obs_history):
+    code = self.cenet_forward(obs_history)               <span style="color: #6a9955;"># 19 维 latent code</span>
+    actor_input = torch.cat((code, observations), dim=-1) <span style="color: #6a9955;"># 19 + 96 = 115 维</span>
+    actions_mean = self.actor(actor_input)                <span style="color: #6a9955;"># → 29 维关节目标</span>
+    return actions_mean
+</pre>
+
+<div class="formula">
+  Actor 输入 = [速度估计(3) | latent(16) | 当前观测(96)] = 115 维 → 动作(29)
+</div>
+
+<h3>5.4 历史缓冲区管理</h3>
+
+<pre>
+<span style="color: #6a9955;"># 控制循环中维护 5 帧观测历史</span>
+<span style="color: #6a9955;"># 位置: deploy_dwaq.py ControllerDWAQ.run()</span>
+
+<span style="color: #6a9955;"># 第一次运行：用当前观测填充全部 5 帧</span>
+if self.first_run:
+    for i in range(self.config.dwaq_obs_history_length):
+        self.dwaq_obs_history[i] = current_obs_normalized.copy()
+    self.first_run = False
+else:
+    <span style="color: #6a9955;"># 滚动窗口：所有帧前移，最新帧填入末尾</span>
+    self.dwaq_obs_history = np.roll(self.dwaq_obs_history, shift=-1, axis=0)
+    self.dwaq_obs_history[-1] = current_obs_normalized.copy()
+
+<span style="color: #6a9955;"># flatten 后送入 VAE Encoder</span>
+obs_hist_tensor = torch.from_numpy(
+    self.dwaq_obs_history.flatten().reshape(1, -1)   <span style="color: #6a9955;"># 5×96 = 480 → (1, 480)</span>
+)
+action_tensor = self.policy.act_inference(obs_tensor, obs_hist_tensor)
+</pre>
+
+<p>
+<code>np.roll(shift=-1, axis=0)</code> 实现了 FIFO (First-In-First-Out，先进先出) 滚动窗口——每帧新观测到来，最老的帧被丢弃。
+这是时间序列处理中最简单有效的缓冲策略。
+</p>
+
+<h2>6. 端到端数据流</h2>
+
+<div class="diagram">
+  部署时每步推理:
+
+  1. 读取传感器:
+     IMU → ang_vel(3), quat → gravity(3)
+     电机 → joint_pos(29), joint_vel(29)
+     遥控器 → command(3)
+     上一步 → action(29)
+
+  2. 组装当前观测 (96 维):
+     [ang_vel | gravity | command | joint_pos | joint_vel | action]
+
+  3. 更新观测历史 (5 帧 FIFO):
+     history = [obs_t-4, obs_t-3, obs_t-2, obs_t-1, obs_t]
+     history_flatten → (1, 480)
+
+  4. VAE Encoder 前向传播:
+     encoder(480) → shared_feat(64)
+       ├── encode_mean_vel(64)    → vel_est(3)   [确定性]
+       └── encode_mean_latent(64) → latent(16)    [确定性]
+
+  5. Actor 前向传播:
+     [vel_est | latent | current_obs] (115)
+       → MLP(512,256,128) → action(29)
+
+  6. 执行动作:
+     target_joint_pos = default_pos + action * action_scale
+       → PD 控制器 → 电机
+</div>
+
+<h2>7. 为什么这设计有效？</h2>
+
+<table>
+  <tr><th>设计选择</th><th>解决了什么问题</th></tr>
+  <tr>
+    <td>Actor 不接收 height_scan</td>
+    <td>Sim-to-real：实物 G1 没有精确的地形扫描传感器</td>
+  </tr>
+  <tr>
+    <td>5 帧历史作为 VAE 输入</td>
+    <td>单帧本体感觉不足以推断地形——需要时间序列中的动态响应模式</td>
+  </tr>
+  <tr>
+    <td>VAE 而非普通 AE</td>
+    <td>KL 约束让 latent 空间连续光滑，相似地形产生相近的 z</td>
+  </tr>
+  <tr>
+    <td>速度有监督 + latent 无监督</td>
+    <td>速度是标量可直接监督；地形是抽象概念无法标注，让 latent 自行学习</td>
+  </tr>
+  <tr>
+    <td>推理用均值 μ 而非采样</td>
+    <td>部署需要确定性行为；采样引入的随机性在安全关键场景中不可接受</td>
+  </tr>
+  <tr>
+    <td>β = 4（默认值）</td>
+    <td>强调 disentanglement，让 16 维 latent 的各维度编码分离的地形属性</td>
+  </tr>
+</table>
+
+<h2>8. 自测</h2>
+
+<div class="quiz" id="q1">
+  <h3>Quiz 1/3</h3>
+  <p class="q">DWAQ 的 VAE Encoder 输入是多少维？</p>
+  <label><input type="radio" name="q1" value="a"> 96 维（单帧观测）</label>
+  <label><input type="radio" name="q1" value="b"> 115 维（观测 + 历史）</label>
+  <label><input type="radio" name="q1" value="c"> 480 维（5 帧展平观测）</label>
+  <label><input type="radio" name="q1" value="d"> 500 维（5 帧原始观测）</label>
+  <button onclick="checkQ1()">确认</button>
+  <div class="result" id="r1"></div>
+</div>
+
+<div class="quiz" id="q2">
+  <h3>Quiz 2/3</h3>
+  <p class="q">DWAQ 部署时 Encoder 为什么直接取 μ 而不采样？</p>
+  <label><input type="radio" name="q2" value="a"> 部署时无法生成随机数</label>
+  <label><input type="radio" name="q2" value="b"> 需要确定性行为，且 μ 是分布中最可能的值</label>
+  <label><input type="radio" name="q2" value="c"> 采样会让网络推理速度变慢</label>
+  <label><input type="radio" name="q2" value="d"> 训练时也没用采样</label>
+  <button onclick="checkQ2()">确认</button>
+  <div class="result" id="r2"></div>
+</div>
+
+<div class="quiz" id="q3">
+  <h3>Quiz 3/3</h3>
+  <p class="q">DWAQ 用 5 帧历史而非 1 帧的原因是？</p>
+  <label><input type="radio" name="q3" value="a"> 5 帧恰好等于 100Hz 控制周期的缓冲</label>
+  <label><input type="radio" name="q3" value="b"> 地形信息需要通过时间动态模式推断</label>
+  <label><input type="radio" name="q3" value="c"> 受限于 GPU 显存只能存 5 帧</label>
+  <label><input type="radio" name="q3" value="d"> 论文的实验表明 5 是最大可训长度</label>
+  <button onclick="checkQ3()">确认</button>
+  <div class="result" id="r3"></div>
+</div>
+
+<script>
+function checkQ1() {
+  const r = document.getElementById('r1');
+  const sel = document.querySelector('input[name="q1"]:checked');
+  if (!sel) { r.textContent = '请先选择一个选项'; r.style.color = 'var(--muted)'; return; }
+  if (sel.value === 'c') {
+    r.textContent = '✅ 部署代码中 cenet_in_dim = 96 × 5 = 480 维。注意 CONTEXT.md 写的是 100×5=500（含 phase），部署时不含 phase 所以是 96×5=480。';
+    r.style.color = 'var(--correct)';
+  } else {
+    r.textContent = '❌ Encoder 接收的是观测历史的展平向量。历史有几帧？每帧多少维？';
+    r.style.color = 'var(--incorrect)';
+  }
+}
+function checkQ2() {
+  const r = document.getElementById('r2');
+  const sel = document.querySelector('input[name="q2"]:checked');
+  if (!sel) { r.textContent = '请先选择一个选项'; r.style.color = 'var(--muted)'; return; }
+  if (sel.value === 'b') {
+    r.textContent = '✅ 机器人控制必须确定可预测。μ 是给定观测下 z 的最可能值（后验分布的 mode），且不需要重新参数化时的随机 ε。';
+    r.style.color = 'var(--correct)';
+  } else {
+    r.textContent = '❌ 推理代码中确实只用了 encode_mean_* 头，没碰 encode_logvar_*。为什么？';
+    r.style.color = 'var(--incorrect)';
+  }
+}
+function checkQ3() {
+  const r = document.getElementById('r3');
+  const sel = document.querySelector('input[name="q3"]:checked');
+  if (!sel) { r.textContent = '请先选择一个选项'; r.style.color = 'var(--muted)'; return; }
+  if (sel.value === 'b') {
+    r.textContent = '✅ 单帧本体感觉无法区分"踩到石头"和"被推了一把"。时间序列中的动态响应模式（关节力矩变化率、加速度序列等）才编码了地形交互信息。';
+    r.style.color = 'var(--correct)';
+  } else {
+    r.textContent = '❌ 如果单帧够用，为什么还需要"历史"这个设计？想想地形信息是如何体现在本体感觉中的。';
+    r.style.color = 'var(--incorrect)';
+  }
+}
+</script>
+
+<div class="refs">
+<h2>References</h2>
+<ul>
+  <li><strong>📂 项目代码</strong>：DWAQ 训练环境 — 盲走观测 + DWAQ 奖励体系<br>
+    <a href="../../unitree_rl_mjlab/src/tasks/velocity/config/g1/g1_dwaq_env_cfg.py">g1_dwaq_env_cfg.py →</a></li>
+  <li><strong>📂 项目代码</strong>：DWAQ 部署 — 完整 VAE Encoder + Actor 推理循环<br>
+    <a href="../../G1DWAQ_Lab/LeggedLabDeploy/deploy_dwaq.py">deploy_dwaq.py →</a></li>
+  <li><strong>📂 项目代码</strong>：任务注册 — "Unitree-G1-DWAQ" 的注册入口<br>
+    <a href="../../unitree_rl_mjlab/src/tasks/velocity/config/g1/__init__.py">__init__.py →</a></li>
+  <li><strong>📄 论文</strong>：Najari et al. "DWAQ: Deep Variational Autoencoder for Walking on Challenging Terrains."<br>
+    — 描述 DWAQ 架构和 β-VAE 在盲走中的应用。建议与本文代码对照阅读。</li>
+  <li><strong>📖 CONTEXT.md</strong>：项目术语表，包含 DWAQ、Phase、Asymmetric Actor-Critic 等核心定义。<br>
+    <a href="../../CONTEXT.md">查看 →</a></li>
+</ul>
+</div>
+
+<div class="prev-next">
+  <span>⬅️ <a href="0004-pytorch-implementation.html">Lesson 0004：PyTorch 实现</a></span>
+  <span>🏁 课程结束</span>
+</div>
+
+<p style="margin-top: 40px; color: var(--muted); font-size: 0.85rem;">
+🎉 你已完成全部 5 节课程！从 AE 基础到 DWAQ 代码走读。动手实践是最好的巩固方式——试着跑一遍 MNIST β-VAE（Lesson 0004），然后回到 DWAQ 部署代码中追踪一次完整的推理路径。有任何问题随时问 Claude。
+</p>
+
+</body>
+</html>

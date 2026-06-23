@@ -3,6 +3,8 @@ name: request-refactor-plan
 description: 通过 user interview 创建带 tiny commits 的详细 refactor plan，然后 file as a GitHub issue。Use when user wants to plan a refactor, create a refactoring RFC, or break a refactor into safe incremental steps.
 ---
 
+> **语言要求**：默认中文回复（教程、文档、解释）；代码、命令、变量名、文件路径保持英文。
+
 当用户想创建 refactor request 时调用此 skill。按以下步骤执行。你可以跳过你认为不必要的步骤。
 
 1. 让用户详细描述他们想解决的问题，以及可能的 solution ideas。

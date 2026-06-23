@@ -5,6 +5,8 @@ description: 根据 CONTEXT.md 中的 domain language 和 docs/adr/ 中的 decis
 
 # Improve Codebase Architecture
 
+> **语言要求**：默认中文回复（教程、文档、解释）；代码、命令、变量名、文件路径保持英文。
+
 暴露 architecture friction，并提出 **deepening opportunities**，也就是把 shallow modules 变成 deep modules 的 refactors。目标是 testability 和 AI-navigability。
 
 ## Glossary

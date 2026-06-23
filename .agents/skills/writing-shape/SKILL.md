@@ -3,6 +3,8 @@ name: writing-shape
 description: Take a markdown file of raw material and shape it into an article through a conversational session — drafting candidate openings, growing the piece paragraph by paragraph, arguing about format (lists, tables, callouts, quotes) at each step. Use when the user has a pile of notes, fragments, or a rough draft and wants help turning it into something publishable.
 ---
 
+> **语言要求**：默认中文回复（教程、文档、解释）；代码、命令、变量名、文件路径保持英文。
+
 <what-to-do>
 
 用户已经传入（或将传入）一份 raw material markdown 文件。把它当作 input pile：它可以是整齐的 fragments 列表、无结构 prose 墙、transcript，任何格式都可以。先完整读完，再做其他事。

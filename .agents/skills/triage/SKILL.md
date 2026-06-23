@@ -5,6 +5,8 @@ description: Triage issues through a state machine driven by triage roles. Use w
 
 # Triage
 
+> **语言要求**：默认中文回复（教程、文档、解释）；代码、命令、变量名、文件路径保持英文。
+
 通过一组小型 triage roles state machine，在项目 issue tracker 中移动 issues。
 
 Triage 期间发布到 issue tracker 的每条 comment 或 issue **必须**以此 disclaimer 开头：

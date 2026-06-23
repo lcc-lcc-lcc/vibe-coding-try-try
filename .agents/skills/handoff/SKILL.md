@@ -4,7 +4,9 @@ description: Compact the current conversation into a handoff document for anothe
 argument-hint: "What will the next session be used for?"
 ---
 
-写一份 handoff document，总结当前对话，让 fresh agent 可以继续工作。保存到用户 OS 的 temporary directory，而不是当前 workspace。
+> **语言要求**：默认中文回复（教程、文档、解释）；代码、命令、变量名、文件路径保持英文。
+
+写一份 handoff document，总结当前对话，让 fresh agent 可以继续工作。保存到当前项目 workspace 根目录下的 `.handoff/` 目录。
 
 在文档中包含一个 “suggested skills” section，建议 agent 应 invoke 的 skills。
 

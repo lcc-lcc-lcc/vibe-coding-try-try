@@ -5,6 +5,8 @@ description: 使用 red-green-refactor loop 做 test-driven development。Use wh
 
 # Test-Driven Development
 
+> **语言要求**：默认中文回复（教程、文档、解释）；代码、命令、变量名、文件路径保持英文。
+
 ## Philosophy
 
 **核心原则**：测试应该通过 public interfaces 验证行为，而不是验证 implementation details。代码可以完全改变；测试不该因此改变。

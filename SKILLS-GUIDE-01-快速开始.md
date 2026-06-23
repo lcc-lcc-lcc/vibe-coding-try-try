@@ -37,6 +37,8 @@
 | **开发新功能** | `grill-me → prototype → tdd → review → (to-prd → to-issues)` | 从零开始实现一个 feature |
 | **改进已有架构** | `grill-with-docs → improve-codebase-architecture → request-refactor-plan → tdd` | 重构、优化现有代码结构 |
 | **写一篇文章** | `writing-fragments → writing-shape → edit-article` | 从碎片想法到打磨成型 |
+| **学习新技术/概念** | `teach → (deep-research)` | 系统学一个新 topic，建长期记忆 |
+| **把学到的写成教程** | `teach → writing-fragments → writing-shape → edit-article` | 把 learning 转成可分享的教程 |
 
 > **怎么读这些链条**：`A → B` 表示 A 的产出是 B 的输入。括号 `(...)` 表示可选步骤。
 

@@ -5,6 +5,8 @@ description: Review the changes since a fixed point (commit, branch, tag, or mer
 
 # Review
 
+> **语言要求**：默认中文回复（教程、文档、解释）；代码、命令、变量名、文件路径保持英文。
+
 对用户提供的固定点与 `HEAD` 之间的 diff 做双轴 review：
 
 - **Standards** — 代码是否符合这个 repo 记录下来的 coding standards？

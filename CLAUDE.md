@@ -79,23 +79,21 @@ Skills 位于 `.claude/skills/` 目录，每个 skill 有独立的 `SKILL.md` �
 
 强有力的成功标准让你能独立迭代。模糊的标准（"把它做好"）则需要不断追问才能推进。
 
+## 5. 沟通方式
+默认中文回复（无论是教程还是输出文档的内容）;代码、命令、变量名、文件路径保持英文
+结论先行，简洁直接，不先铺垫背景不谄媚
+不夸"这是个很好的问题"，不以"当然可以"开头
+给真实判断方案有问题直接指出，发现更好做法主动说明
+
+## 6. 其他
+所有创建的文件不能放在.claude或在.agents目录下，如果需要，必须先与用户确认
+不能擅自改变skills和CLAUDE.md，如想要改变，必须先与用户确认
+
 ---
 
 **这些准则有效的标志是：** diff 中不必要的改动减少、因过度复杂而重写的次数降低、澄清性质的问题出现在实现之前而非犯错之后。
 
 ---
 
-## Agent skills
 
-### Issue tracker
-
-Issues 作为 markdown 文件存放在 `.scratch/<feature-slug>/` 下。See `docs/agents/issue-tracker.md`.
-
-### Triage labels
-
-中文 tag：`待评估` / `待补充信息` / `Agent可接手` / `需人工处理` / `不予处理`。See `docs/agents/triage-labels.md`.
-
-### Domain docs
-
-Single-context — 根目录 `CONTEXT.md` + `docs/adr/`。See `docs/agents/domain.md`.
 

@@ -5,6 +5,8 @@ description: 将 test files 从 `as` type assertions 迁移到 @total-typescript
 
 # Migrate to Shoehorn
 
+> **语言要求**：默认中文回复（教程、文档、解释）；代码、命令、变量名、文件路径保持英文。
+
 ## Why shoehorn?
 
 `shoehorn` 允许你在 tests 中传入 partial data，同时保持 TypeScript 满意。它用 type-safe alternatives 替换 `as` assertions。

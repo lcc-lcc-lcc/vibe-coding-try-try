@@ -6,6 +6,8 @@ disable-model-invocation: true
 
 # Ubiquitous Language
 
+> **语言要求**：默认中文回复（教程、文档、解释）；代码、命令、变量名、文件路径保持英文。
+
 从当前 conversation 中提取并形式化 domain terminology，整理成一致 glossary，并保存到本地文件。
 
 ## Process

@@ -5,6 +5,8 @@ description: Helps users discover and install agent skills when they ask questio
 
 # Find Skills
 
+> **语言要求**：默认中文回复（教程、文档、解释）；代码、命令、变量名、文件路径保持英文。
+
 This skill helps you discover and install skills from the open agent skills ecosystem.
 
 ## When to Use This Skill

@@ -5,6 +5,8 @@ description: 设置 Claude Code hooks，在危险 git commands（push, reset --h
 
 # Setup Git Guardrails
 
+> **语言要求**：默认中文回复（教程、文档、解释）；代码、命令、变量名、文件路径保持英文。
+
 设置一个 PreToolUse hook，在 Claude 执行危险 git commands 前拦截并阻止它们。
 
 ## What Gets Blocked

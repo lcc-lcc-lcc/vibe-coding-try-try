@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 0002 — 概率视角：隐变量模型与 ELBO (Evidence Lower BOund)</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:opsz@14..32&family=Noto+Serif+SC:wght@400;600;700&display=swap');
+
+  :root {
+    --text: #1a1a1a;
+    --muted: #5a5a5a;
+    --accent: #2563eb;
+    --bg: #fdfdfc;
+    --card: #f6f5f4;
+    --border: #e2e1e0;
+    --correct: #16a34a;
+    --incorrect: #dc2626;
+    --highlight: #fef9c3;
+    --warn: #f59e0b;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', 'Noto Serif SC', serif;
+    color: var(--text); background: var(--bg);
+    line-height: 1.7; max-width: 720px;
+    margin: 0 auto; padding: 48px 24px 96px;
+  }
+
+  h1 { font-size: 2rem; font-weight: 700; margin-bottom: 4px; letter-spacing: -0.02em; }
+  h2 { font-size: 1.25rem; font-weight: 600; margin: 40px 0 12px; border-bottom: 2px solid var(--border); padding-bottom: 6px; }
+  h3 { font-size: 1.05rem; font-weight: 600; margin: 28px 0 8px; }
+
+  p { margin: 12px 0; }
+  a { color: var(--accent); text-decoration: none; border-bottom: 1px solid var(--accent); }
+  a:hover { background: var(--highlight); }
+
+  .meta {
+    color: var(--muted); font-size: 0.875rem; margin-bottom: 32px;
+    display: flex; gap: 16px; flex-wrap: wrap;
+  }
+  .meta span { background: var(--card); padding: 2px 10px; border-radius: 4px; }
+
+  .callout {
+    background: var(--card); border-left: 3px solid var(--accent);
+    padding: 16px 20px; margin: 24px 0; border-radius: 0 6px 6px 0; font-size: 0.95rem;
+  }
+  .callout.warn { border-left-color: var(--warn); }
+
+  .diagram {
+    background: var(--card); border: 1px solid var(--border);
+    padding: 24px; margin: 24px 0; border-radius: 8px;
+    text-align: center; font-family: monospace; font-size: 0.85rem;
+    line-height: 2; white-space: pre; overflow-x: auto;
+  }
+
+  .formula {
+    background: #fafaf5; border: 1px solid var(--border);
+    padding: 14px 20px; margin: 16px 0; border-radius: 6px;
+    text-align: center; font-size: 1.05rem; overflow-x: auto;
+  }
+
+  .quiz {
+    background: #fafaf9; border: 1px solid var(--border);
+    padding: 20px 24px; margin: 28px 0; border-radius: 8px;
+  }
+  .quiz h3 { margin-top: 0; font-size: 1rem; display: flex; align-items: center; gap: 8px; }
+  .quiz h3::before { content: "✏️"; }
+  .quiz .q { margin: 14px 0 6px; font-weight: 600; }
+  .quiz label {
+    display: block; padding: 8px 12px; margin: 2px 0;
+    border-radius: 6px; cursor: pointer; transition: background 0.15s;
+  }
+  .quiz label:hover { background: #f0efed; }
+  .quiz input[type="radio"] { margin-right: 8px; }
+  .quiz button {
+    margin-top: 14px; padding: 8px 20px;
+    background: var(--accent); color: #fff; border: none;
+    border-radius: 6px; font-size: 0.9rem; cursor: pointer; font-weight: 600;
+  }
+  .quiz button:hover { opacity: 0.9; }
+  .quiz .result { margin-top: 10px; font-weight: 600; min-height: 1.5em; }
+
+  code {
+    background: #f0efed; padding: 1px 5px; border-radius: 3px;
+    font-family: 'SF Mono', 'Fira Code', monospace; font-size: 0.9em;
+  }
+
+  table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 0.925rem; }
+  th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+  th { font-weight: 600; background: var(--card); }
+
+  .refs { margin-top: 56px; padding-top: 24px; border-top: 2px solid var(--border); }
+  .refs h2 { border-bottom: none; margin-bottom: 16px; }
+  .refs li { margin: 6px 0; font-size: 0.925rem; }
+
+  .prev-next { margin-top: 40px; display: flex; justify-content: space-between; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<h1>Lesson 0002：概率视角 — 隐变量模型与 ELBO (Evidence Lower BOund，证据下界)</h1>
+
+<div class="meta">
+  <span>📅 2026-06-22</span>
+  <span>🎯 <a href="../MISSION.md">Mission: VAE 原理 + DWAQ 实战</a></span>
+  <span>📍 里程碑 2</span>
+  <span>⬅️ <a href="0001-autoencoder-basics.html">Lesson 0001</a></span>
+</div>
+
+<h2>1. 回顾：AE (Autoencoder，自编码器) 缺少什么？</h2>
+
+<p>
+<a href="0001-autoencoder-basics.html">上一课</a> 的结尾我们提了一个问题：为什么标准 AE 不能生成新样本？
+</p>
+
+<div class="diagram">
+  标准 AE: 给定 z → decoder(x̂) 可以重建
+           随机 z → decoder(x̂) 输出垃圾
+
+  原因: AE 从不约束 "什么样的 z 是合法的"
+        隐空间里训练样本的 z 是散点，点之间是空洞
+</div>
+
+<p>
+修复方案：<strong>把概率引入进来</strong>。不是学"x 映射到某个 z"，而是学"给定 x，z 服从什么分布"。
+</p>
+
+<div class="callout">
+<strong>本课目标：</strong>理解隐变量生成模型的结构，搞清楚为什么直接最大化 p(x) 不可行，
+以及 ELBO 如何提供一个可优化的下界。这是 VAE (Variational Autoencoder，变分自编码器) 的数学核心。
+</div>
+
+<h2>2. 生成模型的视角</h2>
+
+<p>翻转思考方向。不要从 x 到 z（压缩），而是从 z 到 x（生成）：</p>
+
+<div class="diagram">
+  第一步: z ~ p(z)          ← 从先验分布采样隐变量（例如 N(0, I)）
+  第二步: x ~ p(x|z)        ← 从条件分布生成观测（decoder）
+  目标:   p(x) = ∫ p(x|z) p(z) dz    ← 数据的边缘分布
+</div>
+
+<p>这叫<strong>隐变量生成模型</strong>（Latent Variable Generative Model）。假设每个观测 x 背后有一个我们看不到的隐变量 z，z 从简单分布采样，然后通过某个复杂变换（decoder）产生 x。</p>
+
+<table>
+  <tr><th>术语</th><th>记号</th><th>含义</th><th>VAE 中对应</th></tr>
+  <tr><td>先验 Prior</td><td>p(z)</td><td>在看到任何数据前，z 应该服从什么分布</td><td>N(0, I)</td></tr>
+  <tr><td>似然 Likelihood</td><td>p(x|z)</td><td>给定 z，生成 x 的概率</td><td>Decoder 网络</td></tr>
+  <tr><td>后验 Posterior</td><td>p(z|x)</td><td>看到 x 后，反推 z 的分布</td><td>Encoder 网络</td></tr>
+  <tr><td>边缘似然</td><td>p(x)</td><td>在所有 z 上积分得到的 x 的概率</td><td>我们要最大化的目标</td></tr>
+</table>
+
+<div class="callout">
+<strong>重要直觉：</strong>p(z|x) 就是 AE 中 encoder 的概率版本。
+AE 的 encoder 输出一个确定的 z，而 VAE 的 encoder 输出一个<strong>分布</strong>（通常是一个高斯分布的均值和方差）。
+</div>
+
+<h2>3. 核心难题：p(x) 算不出来</h2>
+
+<p>如果我们想用 MLE (Maximum Likelihood Estimation，最大似然估计) 训练这个模型，目标函数是：</p>
+
+<div class="formula">
+  max log p(x) = log ∫ p(x|z) p(z) dz
+</div>
+
+<p>问题在于<strong>积分 ∫ 遍历了 z 的全部可能取值</strong>。z 是连续高维向量（比如 16 维），
+这个积分没有解析解，数值积分也完全不可行（维度灾难）。</p>
+
+<p>更糟糕的是，p(z|x) 也依赖于这个积分（贝叶斯公式）：</p>
+
+<div class="formula">
+  p(z|x) = p(x|z) p(z) / p(x)
+         = p(x|z) p(z) / ∫ p(x|z) p(z) dz
+</div>
+
+<div class="callout warn">
+<strong>两难：</strong>要训练模型需要 p(z|x)，但要算 p(z|x) 又需要已经训练好的模型。
+这就是变分推断要解决的问题。
+</div>
+
+<h2>4. 变分推断：用近似后验 q(z|x) 替代真实后验 p(z|x)</h2>
+
+<p>既然 p(z|x) 算不出来，我们用一个神经网络来<strong>近似</strong>它：</p>
+
+<div class="diagram">
+  真实后验: p(z|x)  ← 不可计算，但存在
+  近似后验: q<sub>φ</sub>(z|x)  ← 神经网络（Encoder），参数 φ，可计算
+</div>
+
+<p>q<sub>φ</sub>(z|x) 通常设为对角高斯：q(z|x) = N(z; μ<sub>φ</sub>(x), σ<sub>φ</sub>²(x))。
+Encoder 网络输出 μ 和 σ，而不是一个确定的 z。</p>
+
+<p>现在我们可以问：用 q 近似 p，近似得好不好？</p>
+
+<div class="formula">
+  KL( q(z|x) || p(z|x) ) = E<sub>q</sub>[ log q(z|x) - log p(z|x) ]
+</div>
+
+<p>KL 散度 (Kullback-Leibler Divergence) 度量了两个分布之间的"距离"。KL = 0 当且仅当 q = p。KL 越大，近似越差。</p>
+
+<h2>5. ELBO 的推导</h2>
+
+<p>我们从 KL 散度出发，展开 log p(x)：</p>
+
+<div class="formula" style="font-size: 0.95rem; line-height: 2.4;">
+  KL( q(z|x) || p(z|x) ) = E<sub>q</sub>[ log q(z|x) - log p(z|x) ]
+                          = E<sub>q</sub>[ log q(z|x) - log(p(x|z)·p(z)/p(x)) ]
+                          = E<sub>q</sub>[ log q(z|x) - log p(x|z) - log p(z) ] + log p(x)
+</div>
+
+<p>移项：</p>
+
+<div class="formula" style="font-size: 1.1rem; border: 2px solid var(--accent);">
+  log p(x) = <span style="color: var(--accent);">E<sub>q</sub>[log p(x|z)] - KL(q(z|x) || p(z))</span> + KL(q(z|x) || p(z|x))
+</div>
+
+<p>最后一项 KL(q||p) ≥ 0，所以：</p>
+
+<div class="formula" style="font-size: 1.15rem;">
+  log p(x) ≥ E<sub>q</sub>[log p(x|z)] − KL( q(z|x) || p(z) )
+  <br>
+  这个下界就是 <strong>ELBO (Evidence Lower BOund)</strong>
+</div>
+
+<table>
+  <tr><th>ELBO 的项</th><th>含义</th><th>类比</th></tr>
+  <tr><td>E<sub>q</sub>[log p(x|z)]</td><td>重建项：给定采样的 z，decoder 能多大程度上重建 x</td><td>AE 的重建损失</td></tr>
+  <tr><td>−KL(q(z|x) || p(z))</td><td>正则项：迫使 q(z|x) 靠近先验 p(z) = N(0, I)</td><td>AE <strong>没有</strong>的约束</td></tr>
+</table>
+
+<div class="callout">
+<strong>ELBO 的直觉：</strong>最大化 ELBO 意味着同时做两件事——（1）让重建准确；
+（2）让 encoder 输出的分布不要偏离标准高斯太远。第二项正是 VAE 区别于 AE 的关键：
+它把隐空间"拉"成一个连续、光滑的高斯分布，消灭了空洞。
+</div>
+
+<h2>6. 为什么 ELBO 能解决生成问题？</h2>
+
+<p>最小化 KL(q(z|x) || p(z)) 的效果：</p>
+
+<div class="diagram">
+  训练前: 各样本的 q(z|x) 散落各处，彼此不重叠
+          → 从 p(z) 采样大概率落在空洞
+
+  训练后: 所有 q(z|x) 被拉向 N(0, I)，彼此靠近
+          → 从 p(z) 采样大概率落在"已知区域"
+          → decoder 能正确解码，生成有意义的样本
+</div>
+
+<p>这就是 VAE 的生成能力来源。现在你只要：</p>
+<ol>
+  <li>从 p(z) = N(0, I) 采样一个 z</li>
+  <li>送入 decoder p(x|z)，得到 x̂</li>
+</ol>
+
+<p>因为 z 来自先验分布（训练时我们迫使 q(z|x) 靠近它），decoder 知道怎么处理它。</p>
+
+<h2>7. 预览：从 ELBO 到 VAE</h2>
+
+<p><a href="0003-vae-core.html">下一课</a> 我们解决 ELBO 中最后一个工程难题：</p>
+
+<div class="callout warn">
+<strong>E<sub>q</sub>[log p(x|z)] 需要对 z ~ q(z|x) 采样。</strong>但采样操作不可导——梯度无法从 decoder 传到 encoder。怎么办？<strong>重参数化技巧</strong>。
+</div>
+
+<p>这就是 2013 年 Kingma & Welling 的核心贡献：把采样变成确定性变换，让梯度可以流过。</p>
+
+<h2>8. 自测</h2>
+
+<div class="quiz" id="q1">
+  <h3>Quiz 1/3</h3>
+  <p class="q">在 VAE 的生成故事中，p(z) 通常设为什么？</p>
+  <label><input type="radio" name="q1" value="a"> 均匀分布 U(0, 1)</label>
+  <label><input type="radio" name="q1" value="b"> 标准正态分布 N(0, 1)</label>
+  <label><input type="radio" name="q1" value="c"> 伯努利分布 Bern(0.5)</label>
+  <label><input type="radio" name="q1" value="d"> 狄拉克分布 δ(z)</label>
+  <button onclick="checkQ1()">确认</button>
+  <div class="result" id="r1"></div>
+</div>
+
+<div class="quiz" id="q2">
+  <h3>Quiz 2/3</h3>
+  <p class="q">ELBO 中 KL(q(z|x) || p(z)) 的作用是？</p>
+  <label><input type="radio" name="q2" value="a"> 让重建更准确</label>
+  <label><input type="radio" name="q2" value="b"> 让 encoder 输出靠近先验</label>
+  <label><input type="radio" name="q2" value="c"> 让 decoder 参数更稀疏</label>
+  <label><input type="radio" name="q2" value="d"> 让隐维度自动缩小</label>
+  <button onclick="checkQ2()">确认</button>
+  <div class="result" id="r2"></div>
+</div>
+
+<div class="quiz" id="q3">
+  <h3>Quiz 3/3</h3>
+  <p class="q">如果不加 KL 项（β=0），最大化 ELBO 等价于什么？</p>
+  <label><input type="radio" name="q3" value="a"> 标准自编码器 AE</label>
+  <label><input type="radio" name="q3" value="b"> 主成分分析 (Principal Component Analysis, PCA)</label>
+  <label><input type="radio" name="q3" value="c"> 判别模型分类器</label>
+  <label><input type="radio" name="q3" value="d"> 扩散模型 DDPM (Denoising Diffusion Probabilistic Models)</label>
+  <button onclick="checkQ3()">确认</button>
+  <div class="result" id="r3"></div>
+</div>
+
+<script>
+function checkQ1() {
+  const r = document.getElementById('r1');
+  const sel = document.querySelector('input[name="q1"]:checked');
+  if (!sel) { r.textContent = '请先选择一个选项'; r.style.color = 'var(--muted)'; return; }
+  if (sel.value === 'b') {
+    r.textContent = '✅ 正确！p(z) = N(0, I) 是 VAE 的标准先验。标准正态分布连续、光滑、无偏，是最自然的选择。';
+    r.style.color = 'var(--correct)';
+  } else {
+    r.textContent = '❌ 想想哪种分布最简单、最"无信息"（最大熵）且连续？';
+    r.style.color = 'var(--incorrect)';
+  }
+}
+function checkQ2() {
+  const r = document.getElementById('r2');
+  const sel = document.querySelector('input[name="q2"]:checked');
+  if (!sel) { r.textContent = '请先选择一个选项'; r.style.color = 'var(--muted)'; return; }
+  if (sel.value === 'b') {
+    r.textContent = '✅ 正确！KL(q||p) 正则化 encoder 输出，把所有样本的 q(z|x) 拉向先验 N(0, I)，从而填满隐空间消灭空洞。';
+    r.style.color = 'var(--correct)';
+  } else {
+    r.textContent = '❌ 这个 KL 项与重建无关，与 decoder 参数无关。它约束的是 encoder 的输出分布。';
+    r.style.color = 'var(--incorrect)';
+  }
+}
+function checkQ3() {
+  const r = document.getElementById('r3');
+  const sel = document.querySelector('input[name="q3"]:checked');
+  if (!sel) { r.textContent = '请先选择一个选项'; r.style.color = 'var(--muted)'; return; }
+  if (sel.value === 'a') {
+    r.textContent = '✅ 正确！去掉 KL 项后，ELBO 只剩下重建项 E_q[log p(x|z)]，这就是标准 AE 的重建损失。VAE 退化为 AE。';
+    r.style.color = 'var(--correct)';
+  } else {
+    r.textContent = '❌ ELBO 只剩重建项时，模型唯一的目标是准确重建——这和什么方法做的事一样？';
+    r.style.color = 'var(--incorrect)';
+  }
+}
+</script>
+
+<h2>9. 与 DWAQ 的关联</h2>
+
+<div class="callout">
+<strong>DWAQ (Deep Variational Autoencoder for Walking，深度变分自编码器行走) 为什么关心这些？</strong>
+DWAQ 的 VAE encoder 将 5 帧本体感觉 (proprioception) 历史（500 维）编码为一个 16 维的 latent code (隐编码) z。
+这个 z 不是随意压缩出来的——它被训练成服从 N(0, I)，从而确保：
+（1）隐空间是连续光滑的——相似的地形产生相近的 z；
+（2）从先验中采样的 z 对 decoder（即 Critic (价值网络) 的一部分）来说"有意义"。
+在 DWAQ 中，β-VAE (β-Variational Autoencoder，β 变分自编码器) 的 β 系数就作用在这个 KL 项上，控制"压缩程度"和"重建质量"之间的权衡。
+</div>
+
+<div class="refs">
+<h2>References</h2>
+<ul>
+  <li><strong>📄 论文</strong>：Kingma & Welling. "Auto-Encoding Variational Bayes." <em>ICLR</em> (2014).
+    — VAE 的原始论文，ELBO 推导的第 2.1-2.3 节是本文的数学基础。<br>
+    <a href="https://arxiv.org/abs/1312.6114">arXiv →</a></li>
+  <li><strong>📖 教程</strong>：Doersch. "Tutorial on Variational Autoencoders." (2016).
+    — 深入浅出的 VAE 教程，对 ELBO 的推导有非常细致的展开。<br>
+    <a href="https://arxiv.org/abs/1606.05908">arXiv →</a></li>
+  <li><strong>📖 书籍</strong>：Bishop. <em>Pattern Recognition and Machine Learning</em>, Chapters 9-10.
+    — 变分推断和 EM (Expectation-Maximization，期望最大化) 算法的标准教材，为理解 ELBO 提供了更广泛的背景。<br></li>
+  <li><strong>🔗 博客</strong>：Lilian Weng. "From Autoencoder to Beta-VAE." Section on VAE.
+    — 对 ELBO 和重参数化技巧的清晰解读。<br>
+    <a href="https://lilianweng.github.io/posts/2018-08-12-vae/">阅读 →</a></li>
+</ul>
+</div>
+
+<div class="prev-next">
+  <span>⬅️ <a href="0001-autoencoder-basics.html">Lesson 0001：自编码器基础</a></span>
+  <span><a href="0003-vae-core.html">Lesson 0003：VAE 核心机制 →</a></span>
+</div>
+
+<p style="margin-top: 40px; color: var(--muted); font-size: 0.85rem;">
+💡 ELBO 的推导是 VAE 最难的部分。如果有一步不清楚，直接向 Claude 提问——我就是你的老师。
+</p>
+
+</body>
+</html>

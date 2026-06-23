@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 0003 — VAE 核心机制：重参数化与 β-VAE</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:opsz@14..32&family=Noto+Serif+SC:wght@400;600;700&display=swap');
+
+  :root {
+    --text: #1a1a1a;
+    --muted: #5a5a5a;
+    --accent: #2563eb;
+    --bg: #fdfdfc;
+    --card: #f6f5f4;
+    --border: #e2e1e0;
+    --correct: #16a34a;
+    --incorrect: #dc2626;
+    --highlight: #fef9c3;
+    --warn: #f59e0b;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', 'Noto Serif SC', serif;
+    color: var(--text); background: var(--bg);
+    line-height: 1.7; max-width: 720px;
+    margin: 0 auto; padding: 48px 24px 96px;
+  }
+
+  h1 { font-size: 1.85rem; font-weight: 700; margin-bottom: 4px; letter-spacing: -0.02em; }
+  h2 { font-size: 1.25rem; font-weight: 600; margin: 40px 0 12px; border-bottom: 2px solid var(--border); padding-bottom: 6px; }
+  h3 { font-size: 1.05rem; font-weight: 600; margin: 28px 0 8px; }
+
+  p { margin: 12px 0; }
+  a { color: var(--accent); text-decoration: none; border-bottom: 1px solid var(--accent); }
+  a:hover { background: var(--highlight); }
+
+  .meta {
+    color: var(--muted); font-size: 0.875rem; margin-bottom: 32px;
+    display: flex; gap: 16px; flex-wrap: wrap;
+  }
+  .meta span { background: var(--card); padding: 2px 10px; border-radius: 4px; }
+
+  .callout {
+    background: var(--card); border-left: 3px solid var(--accent);
+    padding: 16px 20px; margin: 24px 0; border-radius: 0 6px 6px 0; font-size: 0.95rem;
+  }
+  .callout.warn { border-left-color: var(--warn); }
+
+  .diagram {
+    background: var(--card); border: 1px solid var(--border);
+    padding: 24px; margin: 24px 0; border-radius: 8px;
+    text-align: center; font-family: monospace; font-size: 0.85rem;
+    line-height: 2; white-space: pre; overflow-x: auto;
+  }
+
+  .formula {
+    background: #fafaf5; border: 1px solid var(--border);
+    padding: 14px 20px; margin: 16px 0; border-radius: 6px;
+    text-align: center; font-size: 1.05rem; overflow-x: auto;
+  }
+
+  .quiz {
+    background: #fafaf9; border: 1px solid var(--border);
+    padding: 20px 24px; margin: 28px 0; border-radius: 8px;
+  }
+  .quiz h3 { margin-top: 0; font-size: 1rem; display: flex; align-items: center; gap: 8px; }
+  .quiz h3::before { content: "✏️"; }
+  .quiz .q { margin: 14px 0 6px; font-weight: 600; }
+  .quiz label {
+    display: block; padding: 8px 12px; margin: 2px 0;
+    border-radius: 6px; cursor: pointer; transition: background 0.15s;
+  }
+  .quiz label:hover { background: #f0efed; }
+  .quiz input[type="radio"] { margin-right: 8px; }
+  .quiz button {
+    margin-top: 14px; padding: 8px 20px;
+    background: var(--accent); color: #fff; border: none;
+    border-radius: 6px; font-size: 0.9rem; cursor: pointer; font-weight: 600;
+  }
+  .quiz button:hover { opacity: 0.9; }
+  .quiz .result { margin-top: 10px; font-weight: 600; min-height: 1.5em; }
+
+  code {
+    background: #f0efed; padding: 1px 5px; border-radius: 3px;
+    font-family: 'SF Mono', 'Fira Code', monospace; font-size: 0.9em;
+  }
+  pre {
+    background: #1e1e1e; color: #e0e0e0; padding: 16px 20px;
+    border-radius: 6px; overflow-x: auto; margin: 16px 0; font-size: 0.875rem;
+    line-height: 1.6;
+  }
+  .hl { background: var(--highlight); padding: 0 2px; }
+
+  table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 0.925rem; }
+  th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+  th { font-weight: 600; background: var(--card); }
+
+  .refs { margin-top: 56px; padding-top: 24px; border-top: 2px solid var(--border); }
+  .refs h2 { border-bottom: none; margin-bottom: 16px; }
+  .refs li { margin: 6px 0; font-size: 0.925rem; }
+
+  .prev-next { margin-top: 40px; display: flex; justify-content: space-between; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<h1>Lesson 0003：VAE 核心机制 — 重参数化与 β-VAE (β-Variational Autoencoder)</h1>
+
+<div class="meta">
+  <span>📅 2026-06-22</span>
+  <span>🎯 <a href="../MISSION.md">Mission: VAE 原理 + DWAQ 实战</a></span>
+  <span>📍 里程碑 3</span>
+  <span>⬅️ <a href="0002-probability-perspective.html">Lesson 0002</a></span>
+</div>
+
+<h2>1. 上一课留下的坑</h2>
+
+<p>
+<a href="0002-probability-perspective.html">Lesson 0002</a> 我们推导出了 ELBO (Evidence Lower BOund，证据下界)：
+
+</p><div class="formula">
+  ELBO = E<sub>q(z|x)</sub>[log p(x|z)] − KL( q(z|x) || p(z) )
+</div>
+
+<p>第一项需要对 z ~ q(z|x) 采样然后喂给 decoder。问题来了：</p>
+
+<div class="callout warn">
+<strong>采样操作不可导。</strong>梯度无法穿过随机采样节点从 decoder 回流到 encoder。
+没有梯度，encoder 的 μ 和 σ 就没办法更新——整个网络训练不起来。
+</div>
+
+<p>
+这就是 Kingma & Welling 2013 年要解决的工程瓶颈：<strong>如何让采样可导？</strong>
+</p>
+
+<div class="callout">
+<strong>本课目标：</strong>理解重参数化技巧（VAE 最精妙的设计）、完整的 VAE 训练流程、以及 β-VAE 中 β 系数如何控制"压缩"与"重建"的权衡。
+</div>
+
+<h2>2. 重参数化技巧 (Reparameterization Trick)</h2>
+
+<h3>2.1 直接采样的困境</h3>
+
+<p>Encoder 输出 μ(x) 和 σ(x)。要得到 z，直觉做法是：</p>
+
+<div class="diagram">
+  z ~ N(μ(x), σ²(x))    ← 从高斯分布采样
+
+  梯度: ∂z/∂μ = ?     ← 随机采样没有确定性的梯度表达式
+</div>
+
+<p>采样相当于一个"黑盒"——输入 μ、σ，输出一个随机数。对它求导没有定义。</p>
+
+<h3>2.2 解法：把随机性移到网络外部</h3>
+
+<p>核心思想：不从 N(μ, σ²) 直接采样，而是从标准高斯采样 ε，然后做确定性变换：</p>
+
+<div class="formula" style="font-size: 1.2rem; border: 2px solid var(--accent);">
+  z = μ(x) + σ(x) ⊙ ε &nbsp;&nbsp;&nbsp; 其中 ε ~ N(0, I)
+</div>
+
+<p>这等价于 N(μ, σ²)，但 <strong>ε 的随机性与网络参数无关</strong>。现在：</p>
+
+<div class="diagram">
+  ∂z/∂μ = 1        ← 确定性！梯度可以流过
+  ∂z/∂σ = ε        ← 确定性！梯度可以流过
+  ∂z/∂ε = 不存在    ← ε 是外部常数，不需要对它求导
+</div>
+
+<p>网络结构变成：</p>
+
+<div class="diagram">
+  x → [Encoder] → μ, σ ──┐
+                         ├── z = μ + σ ⊙ ε ──→ [Decoder] → x̂
+  ε ~ N(0,I) ────────────┘
+       ↑
+    随机性来源，但不在梯度路径上
+</div>
+
+<div class="callout">
+<strong>一句话总结：</strong>把"采样"拆成"标准噪声 ε + 确定性放缩平移"。ε 是外部注入的（不参与梯度计算），μ 和 σ 通过确定性运算产生 z，梯度可以无阻碍地从 decoder 穿过 z 流到 encoder。
+</div>
+
+<h2>3. 完整的 VAE 训练流程</h2>
+
+<h3>3.1 前向传播</h3>
+
+<pre>
+# 对一个 batch x 的前向过程
+μ, log_σ² = encoder(x)              # encoder 输出均值和 log 方差
+σ = exp(0.5 * log_σ²)               # log → 标准差
+ε = torch.randn_like(σ)             # 从 N(0,I) 采样噪声
+z = μ + σ * ε                       # 重参数化
+x̂ = decoder(z)                       # 重建
+</pre>
+
+<h3>3.2 损失函数</h3>
+
+<div class="formula">
+  <strong>L = L<sub>recon</sub> + L<sub>KL</sub></strong>
+</div>
+
+<table>
+  <tr><th>项</th><th>公式</th><th>含义</th></tr>
+  <tr>
+    <td>L<sub>recon</sub></td>
+    <td>−E<sub>q</sub>[log p(x|z)]</td>
+    <td>重建损失。连续数据用 MSE (Mean Squared Error，均方误差)，二值数据用 BCE (Binary Cross-Entropy，二元交叉熵)</td>
+  </tr>
+  <tr>
+    <td>L<sub>KL</sub></td>
+    <td>KL( q(z|x) || p(z) )</td>
+    <td>KL 散度 (Kullback-Leibler Divergence)，迫使 q(z|x) 靠近 N(0,I)</td>
+  </tr>
+</table>
+
+<p>当 q(z|x) 是对角高斯、p(z) = N(0,I) 时，KL 有解析解：</p>
+
+<div class="formula">
+  KL( N(μ, σ²) || N(0, I) ) = −½ Σ<sub>j</sub> ( 1 + log σ<sub>j</sub>² − μ<sub>j</sub>² − σ<sub>j</sub>² )
+</div>
+
+<p>这是闭合形式的——直接用 μ 和 σ 算，不需要采样或积分。这是选择高斯作为先验和后验族的好处之一。</p>
+
+<h3>3.3 训练示意图</h3>
+
+<pre>
+for x in dataloader:
+    # 1. 编码
+    μ, logvar = encoder(x)
+
+    # 2. 重参数化采样
+    σ = torch.exp(0.5 * logvar)
+    ε = torch.randn_like(σ)
+    z = μ + σ * ε
+
+    # 3. 解码
+    x̂ = decoder(z)
+
+    # 4. 计算损失
+    recon_loss = F.mse_loss(x̂, x, reduction='sum')   # 重建项
+    kl_loss = -0.5 * torch.sum(1 + logvar - μ.pow(2) - logvar.exp())  # KL 项
+    loss = recon_loss + kl_loss
+
+    # 5. 反向传播
+    optimizer.zero_grad()
+    loss.backward()   # 梯度通过 z = μ + σ * ε 无阻碍回流
+    optimizer.step()
+</pre>
+
+<h2>4. β-VAE (β-Variational Autoencoder)：给 KL 项加权</h2>
+
+<p>Higgins et al. (2017) 提出了一个简单但关键的改进——在 KL 项前加一个系数 β：</p>
+
+<div class="formula" style="font-size: 1.2rem; border: 2px solid var(--accent);">
+  L<sub>β-VAE</sub> = E<sub>q</sub>[log p(x|z)] − <strong>β</strong> · KL( q(z|x) || p(z) )
+</div>
+
+<table>
+  <tr><th>β 值</th><th>效果</th><th>隐空间特征</th></tr>
+  <tr><td>β = 0</td><td>等价于标准 AE (Autoencoder，自编码器)，KL 无约束</td><td>散点，有空洞</td></tr>
+  <tr><td>β = 1</td><td>标准 VAE</td><td>连续光滑</td></tr>
+  <tr><td>β &gt; 1</td><td><strong>更强的隐空间正则化</strong>，迫使各维度独立（disentanglement）</td><td>极度规整，但可能牺牲重建质量</td></tr>
+  <tr><td>β &lt; 1</td><td>削弱正则化，更偏重重建质量</td><td>重建更准，但生成能力下降</td></tr>
+</table>
+
+<div class="callout warn">
+<strong>权衡：</strong>β 越大 → 隐空间越规整 → 生成质量越高 → 但重建可能变模糊。
+β 越小 → 重建越清晰 → 但隐空间空洞越多 → 生成质量下降。
+这就是 VAE 中著名的"重建-规整"权衡（reconstruction-regularization trade-off）。
+</div>
+
+<h2>5. DWAQ 中的 β-VAE</h2>
+
+<p>回顾 CONTEXT.md 中对 DWAQ 的定义：</p>
+
+<div class="callout">
+<strong>DWAQ (Deep Variational Autoencoder for Walking，深度变分自编码器行走)</strong>
+使用 β-VAE 编码器从本体感觉 (proprioception) 历史推断隐环境状态，实现盲走。
+</div>
+
+<p>具体来说：</p>
+
+<div class="diagram">
+  输入: 5 帧本体感觉历史（每帧 100 维 = IMU (Inertial Measurement Unit，惯性测量单元)
+        + 关节角度 + 角速度 + 重力方向 + 指令 + 相位 + 上一步动作）
+       → 共 500 维
+
+  Encoder: MLP (Multi-Layer Perceptron，多层感知机) (500 → ..., → 19)
+       → 输出分解为两部分:
+           ├── 3 维  → 速度估计 (vx, vy, yaw_rate)  ← 有监督信号
+           └── 16 维 → latent code z                   ← 服从 N(0,I)
+
+  Decoder: 通过 Critic (价值网络) 间接起作用
+       → z 与当前观测拼接后送入 Actor (策略网络)
+</div>
+
+<p>DWAQ 的 loss 是三项的复合（不仅仅是标准 VAE 的两项）：</p>
+
+<div class="formula">
+  L<sub>DWAQ</sub> = L<sub>recon</sub> + L<sub>vel_MSE</sub> + β · KL( q(z|x) || N(0,I) )
+</div>
+
+<table>
+  <tr><th>项</th><th>含义</th><th>监督信号</th></tr>
+  <tr><td>L<sub>recon</sub></td><td>从 z 重建本体感觉历史</td><td>原始输入 x</td></tr>
+  <tr><td>L<sub>vel_MSE</sub></td><td>速度估计的 MSE (Mean Squared Error，均方误差)</td><td>Critic 能看到的真实速度（特权信息）</td></tr>
+  <tr><td>β · KL</td><td>迫使 z 分布靠近 N(0,I)</td><td>无监督（只约束分布形状）</td></tr>
+</table>
+
+<div class="callout">
+<strong>为什么速度估计有 MSE 监督？</strong>速度是 Critic 拥有的特权信息（训练时可见）。直接监督 16 维 z 很难——我们不知道隐环境状态的"正确答案"应该是什么。但速度估计是可以直接监督的——真实速度 Critic 能看到，用 MSE 迫使 encoder 至少保留速度相关信息，然后让 16 维 z 自己学会编码剩余的地形/物理信息。
+</div>
+
+<h2>6. 自测</h2>
+
+<div class="quiz" id="q1">
+  <h3>Quiz 1/3</h3>
+  <p class="q">重参数化技巧中，z 的表达式是？</p>
+  <label><input type="radio" name="q1" value="a"> z = μ + σ² · ε, ε ~ N(0,1)</label>
+  <label><input type="radio" name="q1" value="b"> z = μ + σ · ε, ε ~ N(0,1)</label>
+  <label><input type="radio" name="q1" value="c"> z = μ · σ + ε, ε ~ N(0,1)</label>
+  <label><input type="radio" name="q1" value="d"> z = N(μ, σ), 直接采样</label>
+  <button onclick="checkQ1()">确认</button>
+  <div class="result" id="r1"></div>
+</div>
+
+<div class="quiz" id="q2">
+  <h3>Quiz 2/3</h3>
+  <p class="q">β-VAE 中 β &gt; 1 的效果是？</p>
+  <label><input type="radio" name="q2" value="a"> 重建质量提高，生成多样性降低</label>
+  <label><input type="radio" name="q2" value="b"> 隐空间更规整，但可能牺牲重建质量</label>
+  <label><input type="radio" name="q2" value="c"> 训练速度显著加快</label>
+  <label><input type="radio" name="q2" value="d"> 模型退化为标准 AE</label>
+  <button onclick="checkQ2()">确认</button>
+  <div class="result" id="r2"></div>
+</div>
+
+<div class="quiz" id="q3">
+  <h3>Quiz 3/3</h3>
+  <p class="q">DWAQ 的 loss 中，L<sub>vel_MSE</sub> 的监督信号来自哪里？</p>
+  <label><input type="radio" name="q3" value="a"> Actor 网络的输出</label>
+  <label><input type="radio" name="q3" value="b"> Critic 可见的真实速度</label>
+  <label><input type="radio" name="q3" value="c"> 地形扫描传感器的读数</label>
+  <label><input type="radio" name="q3" value="d"> 用户给定的速度指令</label>
+  <button onclick="checkQ3()">确认</button>
+  <div class="result" id="r3"></div>
+</div>
+
+<script>
+function checkQ1() {
+  const r = document.getElementById('r1');
+  const sel = document.querySelector('input[name="q1"]:checked');
+  if (!sel) { r.textContent = '请先选择一个选项'; r.style.color = 'var(--muted)'; return; }
+  if (sel.value === 'b') {
+    r.textContent = '✅ z = μ + σ · ε。μ 是均值平移，σ 是缩放，ε 是外部标准高斯噪声。';
+    r.style.color = 'var(--correct)';
+  } else {
+    r.textContent = '❌ 提示：μ 控制中心位置，σ 控制散布宽度。噪声来自外部。';
+    r.style.color = 'var(--incorrect)';
+  }
+}
+function checkQ2() {
+  const r = document.getElementById('r2');
+  const sel = document.querySelector('input[name="q2"]:checked');
+  if (!sel) { r.textContent = '请先选择一个选项'; r.style.color = 'var(--muted)'; return; }
+  if (sel.value === 'b') {
+    r.textContent = '✅ β > 1 意味着对 KL 项的惩罚更重，隐空间被更强制地拉向 N(0,I)，各维度更独立（disentanglement），但可能导致一些信息被丢弃，重建质量下降。';
+    r.style.color = 'var(--correct)';
+  } else {
+    r.textContent = '❌ β 控制的是 KL 正则化的强度。β 越大 → 正则化越强 → 隐空间越规整，但重建可能变差。';
+    r.style.color = 'var(--incorrect)';
+  }
+}
+function checkQ3() {
+  const r = document.getElementById('r3');
+  const sel = document.querySelector('input[name="q3"]:checked');
+  if (!sel) { r.textContent = '请先选择一个选项'; r.style.color = 'var(--muted)'; return; }
+  if (sel.value === 'b') {
+    r.textContent = '✅ Critic 在训练时可以访问特权信息（含真实速度），用 MSE 监督 encoder 的速度估计输出，这是一个巧妙的半监督设计。';
+    r.style.color = 'var(--correct)';
+  } else {
+    r.textContent = '❌ 谁在训练时能"看到"真实速度？Hint：不是 Actor，Actor 在做盲走。';
+    r.style.color = 'var(--incorrect)';
+  }
+}
+</script>
+
+<div class="refs">
+<h2>References</h2>
+<ul>
+  <li><strong>📄 Kingma & Welling (2014)</strong>："Auto-Encoding Variational Bayes." <em>ICLR</em>.
+    — VAE 原论文，Section 2.4 描述了重参数化技巧。<br>
+    <a href="https://arxiv.org/abs/1312.6114">arXiv →</a></li>
+  <li><strong>📄 Higgins et al. (2017)</strong>："β-VAE: Learning Basic Visual Concepts with a Constrained Variational Framework." <em>ICLR</em>.
+    — β-VAE 原论文，提出在 KL 项前加 β 系数。<br>
+    <a href="https://openreview.net/forum?id=Sy2fzU9gl">OpenReview →</a></li>
+  <li><strong>🔗 Carl Doersch (2016)</strong>："Tutorial on Variational Autoencoders."
+    — 对重参数化技巧有非常直观的图解和解释。<br>
+    <a href="https://arxiv.org/abs/1606.05908">arXiv →</a></li>
+  <li><strong>📂 项目代码</strong>：<code>src/tasks/velocity/config/g1/g1_dwaq_env_cfg.py</code>
+    — DWAQ 环境配置，包含观测/奖励/课程学习的完整定义。<br>
+    <a href="../../unitree_rl_mjlab/src/tasks/velocity/config/g1/g1_dwaq_env_cfg.py">查看 →</a></li>
+</ul>
+</div>
+
+<div class="prev-next">
+  <span>⬅️ <a href="0002-probability-perspective.html">Lesson 0002：概率视角与 ELBO</a></span>
+  <span><a href="0004-pytorch-implementation.html">Lesson 0004：PyTorch 实现 →</a></span>
+</div>
+
+<p style="margin-top: 40px; color: var(--muted); font-size: 0.85rem;">
+💡 重参数化技巧如果一时绕不过弯，可以想象：把"掷骰子"变成"工厂生产骰子 + 你拿着骰子扔"。工厂（encoder）只负责造骰子（μ, σ），你扔的动作（ε）跟工厂无关。直接提问 Claude。
+</p>
+
+</body>
+</html>

@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 0001 — 自编码器基础</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:opsz@14..32&family=Noto+Serif+SC:wght@400;600;700&display=swap');
+
+  :root {
+    --text: #1a1a1a;
+    --muted: #5a5a5a;
+    --accent: #2563eb;
+    --bg: #fdfdfc;
+    --card: #f6f5f4;
+    --border: #e2e1e0;
+    --correct: #16a34a;
+    --incorrect: #dc2626;
+    --highlight: #fef9c3;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', 'Noto Serif SC', serif;
+    color: var(--text);
+    background: var(--bg);
+    line-height: 1.7;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+
+  h1 { font-size: 2rem; font-weight: 700; margin-bottom: 4px; letter-spacing: -0.02em; }
+  h2 { font-size: 1.25rem; font-weight: 600; margin: 40px 0 12px; color: #111; border-bottom: 2px solid var(--border); padding-bottom: 6px; }
+  h3 { font-size: 1.05rem; font-weight: 600; margin: 28px 0 8px; }
+
+  p { margin: 12px 0; }
+  a { color: var(--accent); text-decoration: none; border-bottom: 1px solid var(--accent); }
+  a:hover { background: var(--highlight); }
+
+  .meta {
+    color: var(--muted); font-size: 0.875rem; margin-bottom: 32px;
+    display: flex; gap: 16px; flex-wrap: wrap;
+  }
+  .meta span { background: var(--card); padding: 2px 10px; border-radius: 4px; }
+
+  .callout {
+    background: var(--card); border-left: 3px solid var(--accent);
+    padding: 16px 20px; margin: 24px 0; border-radius: 0 6px 6px 0;
+    font-size: 0.95rem;
+  }
+  .callout strong { color: var(--accent); }
+
+  .diagram {
+    background: var(--card); border: 1px solid var(--border);
+    padding: 24px; margin: 24px 0; border-radius: 8px;
+    text-align: center; font-family: monospace; font-size: 0.9rem;
+    line-height: 1.8; white-space: pre; overflow-x: auto;
+  }
+
+  .quiz {
+    background: #fafaf9; border: 1px solid var(--border);
+    padding: 20px 24px; margin: 28px 0; border-radius: 8px;
+  }
+  .quiz h3 { margin-top: 0; font-size: 1rem; display: flex; align-items: center; gap: 8px; }
+  .quiz h3::before { content: "✏️"; }
+  .quiz .q { margin: 14px 0 6px; font-weight: 600; }
+  .quiz label {
+    display: block; padding: 8px 12px; margin: 2px 0;
+    border-radius: 6px; cursor: pointer; transition: background 0.15s;
+  }
+  .quiz label:hover { background: #f0efed; }
+  .quiz input[type="radio"] { margin-right: 8px; }
+  .quiz button {
+    margin-top: 14px; padding: 8px 20px;
+    background: var(--accent); color: #fff; border: none;
+    border-radius: 6px; font-size: 0.9rem; cursor: pointer; font-weight: 600;
+  }
+  .quiz button:hover { opacity: 0.9; }
+  .quiz .result { margin-top: 10px; font-weight: 600; min-height: 1.5em; }
+
+  code {
+    background: #f0efed; padding: 1px 5px; border-radius: 3px;
+    font-family: 'SF Mono', 'Fira Code', monospace; font-size: 0.9em;
+  }
+  pre {
+    background: #1e1e1e; color: #e0e0e0; padding: 16px 20px;
+    border-radius: 6px; overflow-x: auto; margin: 16px 0; font-size: 0.875rem;
+    line-height: 1.6;
+  }
+
+  table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 0.925rem; }
+  th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+  th { font-weight: 600; background: var(--card); }
+
+  .refs { margin-top: 56px; padding-top: 24px; border-top: 2px solid var(--border); }
+  .refs h2 { border-bottom: none; margin-bottom: 16px; }
+  .refs li { margin: 6px 0; font-size: 0.925rem; }
+
+  .next { margin-top: 40px; text-align: right; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<h1>Lesson 0001：自编码器基础</h1>
+
+<div class="meta">
+  <span>📅 2026-06-22</span>
+  <span>🎯 <a href="../MISSION.md">Mission: VAE 原理 + DWAQ 实战</a></span>
+  <span>📍 里程碑 1</span>
+</div>
+
+<h2>1. 你为什么要学这个？</h2>
+
+<p>
+在 <a href="../MISSION.md">DWAQ (Deep Variational Autoencoder for Walking，深度变分自编码器行走)</a> 项目中，G1 人形机器人需要在<strong>看不到地形</strong>的情况下稳定行走（盲走）。它靠什么判断脚下是平地还是台阶？答案来自 <strong>VAE (Variational Autoencoder，变分自编码器)</strong>——一种能从本体感觉 (proprioception) 历史中"推断"出地形信息的神经网络。
+</p>
+
+<p>但在理解 VAE 之前，你必须先理解它的前身：<strong>自编码器（Autoencoder, AE）</strong>。</p>
+
+<div class="callout">
+<strong>本课目标：</strong>学完本课后，你能解释自编码器的结构、为什么它需要 bottleneck、以及标准 AE 的根本局限是什么。
+</div>
+
+<h2>2. 自编码器的直觉</h2>
+
+<p>自编码器做一件非常简单的事：</p>
+
+<div class="diagram">
+  输入 x ──▶ [Encoder] ──▶ z (压缩表示) ──▶ [Decoder] ──▶ 输出 x̂ ≈ x
+                   ▲                    ▲
+              编码/压缩              解码/重建
+</div>
+
+<p>
+它学的是<strong>恒等映射</strong>：把输入复制到输出。这听起来没用——直接抄一遍不就行了？
+但关键在中途：<strong>z 的维度远小于 x</strong>。网络<strong>被迫</strong>从数据中提取最重要的特征，
+扔掉无关细节，才能用极少的信息重建出原始输入。
+</p>
+
+<div class="callout">
+<strong>类比：</strong>你给朋友描述一只猫。你不会逐像素复述——你会说"橙色的、圆脸、短腿"。
+朋友根据这 3 个词在脑海里重建猫的形象。Encoder 就是你（提取关键词），
+Decoder 是朋友（从关键词重建画面），z = "橙色、圆脸、短腿"。
+</div>
+
+<h2>3. 形式化定义</h2>
+
+<p>一个自编码器由两部分组成：</p>
+
+<table>
+  <tr><th>组件</th><th>函数</th><th>含义</th></tr>
+  <tr><td>Encoder</td><td>z = f<sub>θ</sub>(x)</td><td>将输入 x ∈ ℝ<sup>D</sup> 映射到隐变量 z ∈ ℝ<sup>d</sup>，其中 <strong>d ≪ D</strong></td></tr>
+  <tr><td>Decoder</td><td>x̂ = g<sub>φ</sub>(z)</td><td>将隐变量 z 映射回原始空间 x̂ ∈ ℝ<sup>D</sup></td></tr>
+</table>
+
+<p>训练目标是最小化<strong>重建损失</strong>（Reconstruction Loss）：</p>
+
+<div class="diagram">
+  L(θ, φ) = ||x - x̂||² = ||x - g<sub>φ</sub>(f<sub>θ</sub>(x))||²
+</div>
+
+<p>
+用 SGD (Stochastic Gradient Descent，随机梯度下降) 同时优化 θ 和 φ。梯度从 decoder 反向传到 encoder——<strong>z 是二者之间的信息管道</strong>。
+</p>
+
+<h3>3.1 典型网络结构</h3>
+
+<pre>
+# PyTorch 示意 (MNIST: 784 → 32 → 784)
+class Autoencoder(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.encoder = nn.Sequential(
+            nn.Linear(784, 128),
+            nn.ReLU(),
+            nn.Linear(128, 32),   # ← bottleneck: 只有 32 维！
+        )
+        self.decoder = nn.Sequential(
+            nn.Linear(32, 128),
+            nn.ReLU(),
+            nn.Linear(128, 784),
+            nn.Sigmoid(),          # 输出 [0,1] 匹配像素值
+        )
+
+    def forward(self, x):
+        z = self.encoder(x)
+        x_hat = self.decoder(z)
+        return x_hat
+</pre>
+
+<h2>4. Bottleneck 为什么是关键</h2>
+
+<p>思考一个极端情形：</p>
+
+<div class="diagram">
+  情形 A: dim(z) = dim(x) = 784
+  → 网络可以直接学 f(x) = x, g(z) = z（恒等函数）
+  → 什么都没学到 😞
+
+  情形 B: dim(z) = 32 ≪ 784
+  → 网络不可能拷贝所有信息
+  → 必须学习数据中的<strong>规律性结构</strong>（哪些特征最重要）
+  → 学到的是数据的<strong>低维流形</strong>
+</div>
+
+<p>
+这就是自编码器的核心价值：<strong>无监督降维</strong>。隐变量 z 是数据的压缩表示，
+它捕获了数据最重要的变化方向（主成分分析 (Principal Component Analysis, PCA) 的非线性推广）。
+</p>
+
+<h2>5. 标准 AE 的根本局限</h2>
+
+<p>训练完成后，AE 可以很好地重建训练数据。但如果你尝试：</p>
+
+<div class="diagram">
+  "给我生成一张新的猫的图片"
+
+  做法：随机采样一个 z，放进 decoder
+  结果：大概率是垃圾 🤔
+</div>
+
+<p>原因很简单：</p>
+
+<div class="callout">
+<strong>标准 AE 不对 z 的分布做任何约束。</strong>训练后，训练数据的 z 散落在隐空间各处，
+中间有大片"空洞"。从空洞里采样的 z，decoder 从未见过——它不知道该怎么解码。
+</div>
+
+<p>这就引出了 VAE 的动机：<strong>我们想让 z 服从一个已知的、连续的分布（如高斯分布）</strong>，
+这样任何从分布中采样的 z 都是"合法的"，decoder 都能生成有意义的东西。</p>
+
+<div class="diagram">
+  标准 AE:  z 散点分布 (不连续) → 只能重建，不能生成
+  VAE:     z ~ N(0, I) (连续)    → 可以随机采样 + 生成
+</div>
+
+<p>这就是 <a href="0002-probability-perspective.html">下一课</a> 要解决的问题：如何用概率视角重新定义自编码器。</p>
+
+<h2>6. 自测</h2>
+
+<div class="quiz" id="q1">
+  <h3>Quiz 1/3</h3>
+  <p class="q">自编码器的 bottleneck 维度 d 与输入维度 D 的关系是？</p>
+  <label><input type="radio" name="q1" value="a"> d 必须等于 D</label>
+  <label><input type="radio" name="q1" value="b"> d 必须大于 D</label>
+  <label><input type="radio" name="q1" value="c"> d 必须小于 D</label>
+  <label><input type="radio" name="q1" value="d"> d 没有固定约束</label>
+  <button onclick="checkQ1()">确认</button>
+  <div class="result" id="r1"></div>
+</div>
+
+<div class="quiz" id="q2">
+  <h3>Quiz 2/3</h3>
+  <p class="q">训练自编码器时，损失函数是？</p>
+  <label><input type="radio" name="q2" value="a"> 输入 x 和隐变量 z 的距离</label>
+  <label><input type="radio" name="q2" value="b"> 输入 x 和重建 x̂ 的距离</label>
+  <label><input type="radio" name="q2" value="c"> 隐变量 z 和标签 y 的距离</label>
+  <label><input type="radio" name="q2" value="d"> 重建 x̂ 和标签 y 的距离</label>
+  <button onclick="checkQ2()">确认</button>
+  <div class="result" id="r2"></div>
+</div>
+
+<div class="quiz" id="q3">
+  <h3>Quiz 3/3</h3>
+  <p class="q">标准自编码器<strong>不能</strong>直接用于生成新样本，因为：</p>
+  <label><input type="radio" name="q3" value="a"> decoder 的参数量不够大</label>
+  <label><input type="radio" name="q3" value="b"> 网络太深导致梯度消失</label>
+  <label><input type="radio" name="q3" value="c"> 隐空间分布不规则有空洞</label>
+  <label><input type="radio" name="q3" value="d"> 训练需要标签数据太昂贵</label>
+  <button onclick="checkQ3()">确认</button>
+  <div class="result" id="r3"></div>
+</div>
+
+<script>
+function checkQ1() {
+  const r = document.getElementById('r1');
+  const sel = document.querySelector('input[name="q1"]:checked');
+  if (!sel) { r.textContent = '请先选择一个选项'; r.style.color = 'var(--muted)'; return; }
+  if (sel.value === 'd') {
+    r.textContent = '✅ 正确！AE 没有固定维度约束。虽然典型 AE 用 d < D 做降维，但过完备 AE（d > D）加稀疏约束也是合法的。关键在于"约束"而非"维度大小"。';
+    r.style.color = 'var(--correct)';
+  } else {
+    r.textContent = '❌ 再想想……提示：有没有 AE 的变体允许 d ≥ D？';
+    r.style.color = 'var(--incorrect)';
+  }
+}
+function checkQ2() {
+  const r = document.getElementById('r2');
+  const sel = document.querySelector('input[name="q2"]:checked');
+  if (!sel) { r.textContent = '请先选择一个选项'; r.style.color = 'var(--muted)'; return; }
+  if (sel.value === 'b') {
+    r.textContent = '✅ 正确！重建损失 L = ||x - x̂||²，比较原始输入和解码输出。AE 无需标签，是无监督学习。';
+    r.style.color = 'var(--correct)';
+  } else {
+    r.textContent = '❌ AE 不需要标签 y。回想一下：网络输出的是什么？';
+    r.style.color = 'var(--incorrect)';
+  }
+}
+function checkQ3() {
+  const r = document.getElementById('r3');
+  const sel = document.querySelector('input[name="q3"]:checked');
+  if (!sel) { r.textContent = '请先选择一个选项'; r.style.color = 'var(--muted)'; return; }
+  if (sel.value === 'c') {
+    r.textContent = '✅ 正确！标准 AE 对 z 的分布没有约束，隐空间充满空洞。VAE 正是为了解决这个问题而提出的。';
+    r.style.color = 'var(--correct)';
+  } else {
+    r.textContent = '❌ 仔细想想随机采样 z 放进 decoder 会发生什么？';
+    r.style.color = 'var(--incorrect)';
+  }
+}
+</script>
+
+<h2>7. 与 DWAQ 的关联</h2>
+
+<div class="callout">
+<strong>预览：</strong>在 DWAQ 中，<strong>Encoder 不是用来降维像素，而是用来压缩时间序列</strong>。
+5 帧本体感觉历史（关节角度 + 角速度 + IMU (Inertial Measurement Unit，惯性测量单元) = 100 维 × 5 = 500 维）被压缩成一个
+19 维的隐变量（3 维速度估计 + 16 维 latent code (隐编码)），再与当前观测拼接后送入 Actor (策略网络)。
+这个 Encoder 就是一个 <strong>β-VAE (β-Variational Autoencoder，β 变分自编码器) 的编码器</strong>——我们将在里程碑 5 中详细走读这段代码。
+</div>
+
+<div class="refs">
+<h2>References</h2>
+<ul>
+  <li><strong>📖 书籍</strong>：Goodfellow, Bengio & Courville. <em>Deep Learning</em>, Chapter 14: Autoencoders.
+    — MIT Press (2016). 经典教材，第 14 章系统覆盖了 AE 的各种变体。<br>
+    <a href="https://www.deeplearningbook.org/contents/autoencoders.html">在线阅读 →</a></li>
+  <li><strong>📄 论文</strong>：Hinton & Salakhutdinov. "Reducing the Dimensionality of Data with Neural Networks."
+    <em>Science</em> 313.5786 (2006): 504–507.
+    — 用自编码器做降维的里程碑工作，展示了深度 AE 可以超越 PCA。<br>
+    <a href="https://www.cs.toronto.edu/~hinton/science.pdf">PDF →</a></li>
+  <li><strong>🔗 教程</strong>：Lilian Weng. "From Autoencoder to Beta-VAE."
+    — 从 AE 到 β-VAE 的演进综述，本文许多 intuition 来源于此。<br>
+    <a href="https://lilianweng.github.io/posts/2018-08-12-vae/">阅读 →</a></li>
+  <li><strong>🐙 代码</strong>：PyTorch 官方 AE 示例 — 用 MNIST 训练的简单自编码器。<br>
+    <a href="https://github.com/pytorch/examples/tree/main/vae">GitHub →</a></li>
+</ul>
+</div>
+
+<div class="next">
+  <a href="0002-probability-perspective.html">Next: Lesson 0002 — 概率视角 →</a>
+</div>
+
+<p style="margin-top: 40px; color: var(--muted); font-size: 0.85rem;">
+💡 有任何不清楚的地方，直接向 Claude 提问，我就是你的老师。
+</p>
+
+</body>
+</html>

@@ -1,31 +1,31 @@
-# MISSION.md Format
+# MISSION.md 格式
 
-`MISSION.md` 位于 workspace root。它记录用户学习这个 topic 的 _reason_。每个 teaching decision：下一步教什么、展示哪些 resources、设计哪些 exercises，都应追溯到这个文档。
+`.teaching/MISSION.md` 位于项目根目录的 `.teaching/` 下。它记录了用户学习这个 topic 的**原因**。每个教学决策——下一步教什么、推荐哪些资源、设计什么练习——都应追溯到这份文档。
 
-## Template
+## 模板
 
 ```md
 # Mission: {Topic}
 
 ## Why
-{1-3 sentences. The concrete real-world goal the user is chasing. What changes in their life or work when they have this skill? Avoid abstract framings like "to understand X" — push for the underlying outcome.}
+{1-3 句话。用户追求的具体的真实世界目标。掌握这项 skill 后，他们的生活或工作会发生什么变化？避免"为了理解 X"这类抽象表述——追问底层的实际结果。}
 
 ## Success looks like
-- {A specific, observable thing the user will be able to do}
-- {Another specific thing}
+- {用户能做到的一项具体、可观察的事情}
+- {另一件具体的事}
 - {…}
 
 ## Constraints
-- {Time, budget, prior commitments, learning preferences, anything that bounds the approach}
+- {时间、预算、既有承诺、学习偏好，任何限制方案选择的因素}
 
 ## Out of scope
-- {Adjacent topics the user explicitly does not want to chase right now — protects the zone of proximal development}
+- {用户明确表示暂不涉猎的邻近 topics——保护最近发展区}
 ```
 
-## Rules
+## 规则
 
-- **One mission per workspace.** 如果用户想学两个不相关的东西，那就是两个 workspaces。
-- **Concrete over abstract.** “Run a half marathon by October” 胜过 “get fitter”。“Ship a Rust CLI to my team” 胜过 “learn Rust”。
-- **Push back on vagueness.** 如果用户说不清为什么，在写任何东西前先 interview 他们。糟糕的 mission 比没有 mission 更差。
-- **Revise when reality shifts.** Missions 会变化。当用户目标移动时，更新这个文件，不要让 stale mission 继续指导 future sessions。
-- **Keep it short.** 如果 `MISSION.md` 超过一屏，它就不再是 compass，而变成 plan 了。
+- **每个 workspace 只有一个 mission。** 如果用户想学两件无关的事，那就是两个 workspace。
+- **具体优于抽象。** "十月前跑完半马"比"变得更健康"好。"给我的团队交付一个 Rust CLI"比"学 Rust"好。
+- **拒绝模糊。** 如果用户说不清楚为什么，在写任何东西之前先做访谈。一个糟糕的 mission 不如没有 mission。
+- **现实变化时及时修订。** Mission 会变。当用户的目标转移时，更新这份文件——不要让一个过时的 mission 主导后续 sessions。
+- **保持简短。** 如果 `.teaching/MISSION.md` 超过一屏，它就不再是指南针，而变成了计划书。

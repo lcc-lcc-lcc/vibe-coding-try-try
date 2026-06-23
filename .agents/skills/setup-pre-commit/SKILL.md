@@ -5,6 +5,8 @@ description: 在当前 repo 设置 Husky pre-commit hooks，集成 lint-staged (
 
 # Setup Pre-Commit Hooks
 
+> **语言要求**：默认中文回复（教程、文档、解释）；代码、命令、变量名、文件路径保持英文。
+
 ## What This Sets Up
 
 - **Husky** pre-commit hook

@@ -5,6 +5,8 @@ description: 使用 parallel sub-agents 为 module 生成多个 radically differ
 
 # Design an Interface
 
+> **语言要求**：默认中文回复（教程、文档、解释）；代码、命令、变量名、文件路径保持英文。
+
 基于 “A Philosophy of Software Design” 中的 “Design It Twice”：你的第一个想法很可能不是最好的。生成多个根本不同的 designs，然后比较。
 
 ## Workflow

@@ -5,6 +5,8 @@ description: 使用 tracer-bullet vertical slices，把 plan、spec 或 PRD 拆�
 
 # To Issues
 
+> **语言要求**：默认中文回复（教程、文档、解释）；代码、命令、变量名、文件路径保持英文。
+
 使用 vertical slices（tracer bullets）把计划拆成可独立领取的 issue tracker issues。
 
 Issue tracker 和 triage label vocabulary 应该已经提供给你；如果没有，运行 `/setup-matt-pocock-skills`。

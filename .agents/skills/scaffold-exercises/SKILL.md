@@ -5,6 +5,8 @@ description: 创建包含 sections、problems、solutions 和 explainers 的 exe
 
 # Scaffold Exercises
 
+> **语言要求**：默认中文回复（教程、文档、解释）；代码、命令、变量名、文件路径保持英文。
+
 创建能通过 `pnpm ai-hero-cli internal lint` 的 exercise directory structures，然后用 `git commit` 提交。
 
 ## Directory naming

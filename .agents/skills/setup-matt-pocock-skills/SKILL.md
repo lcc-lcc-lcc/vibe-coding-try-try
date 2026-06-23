@@ -6,6 +6,8 @@ disable-model-invocation: true
 
 # Setup Matt Pocock's Skills
 
+> **语言要求**：默认中文回复（教程、文档、解释）；代码、命令、变量名、文件路径保持英文。
+
 搭建 engineering skills 依赖的每仓库配置：
 
 - **Issue tracker** — issues 存放在哪里（默认 GitHub；也原生支持 local markdown）

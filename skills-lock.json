@@ -55,6 +55,12 @@
       "skillPath": "skills/productivity/handoff/SKILL.md",
       "computedHash": "b7fee9683bf9f52a286280c167d7e0e7714fa39fa03ed42d21fa2dcec90d3dd9"
     },
+    "humanizer-zh": {
+      "source": "op7418/humanizer-zh",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "7bd195e3bcdcc24f078dfd4e3b3e37e8ac321c36f410a41241fc4175eab1825a"
+    },
     "improve-codebase-architecture": {
       "source": "vinvcn/mattpocock-skills-zh-CN",
       "sourceType": "github",

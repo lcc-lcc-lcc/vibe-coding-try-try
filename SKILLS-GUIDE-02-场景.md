@@ -416,6 +416,151 @@ edit-article       → 重组 sections + 打磨 prose
 
 ---
 
+---
+
+## 场景四：学习一门新技术、技能或概念
+
+**链条**：`teach → (deep-research)`
+
+### 4.1 teach —— 围绕你的目标构建结构化学习系统
+
+**是什么**：不是"回答问题"，而是围绕一个 **mission**（你为什么要学这个）建立完整的教学 workspace——lesson、reference、quiz、learning record。每次 lesson 10-30 分钟，带 quiz 加固长期记忆。支持跨 session 无缝继续。
+
+**什么时候用**：你想**真正学会**一个东西，不只是"了解"。有具体目标（比如"实现 DWAQ Phase 2"而非"学 VAE"）。愿意花时间做练习。
+
+**典型触发**：
+
+```
+/teach
+```
+
+或："教我 VAE""我想学 Rust""帮我系统学一下 transformer"
+
+**过程**：
+
+1. **写下 MISSION**：为什么学？Success looks like 什么？（比如"能实现 DWAQ Encoder"）
+2. **Claude 评估 ZPD**（最近发展区）——你目前会什么，下一步该学什么
+3. **出第一课**：自包含 HTML lesson，围绕一个 tightly-scoped 内容。包含：
+   - Knowledge 讲解（概念、原理、为什么）
+   - 代码示例（如果有的话）
+   - 每个概念绑回 mission
+   - Quiz（加固 storage strength）
+   - Primary source 引用
+4. **你学完一课** → Claude 记录到 `learning-records/`
+5. **产出 reference**（速查表、glossary）供你反复查阅
+6. **下次 session**：先读 learning-records，再出下一课
+
+**产出**：一个 `teaching workspace/` 包含：
+- `MISSION.md` — 学习目标
+- `lessons/0001-*.html` — 课程文件（漂亮排版，你会回来复习）
+- `reference/` — 速查表、cheat sheet
+- `learning-records/` — 你学会了什么
+- `RESOURCES.md` — 高质量外部资源
+
+**衔接下一步**：如果某个概念需要深入了解推导或前沿研究，用 deep-research。如果学完了想输出，走场景五（写教程）。
+
+**如果跳过会发生什么**：碎片化学习——今天查一下、明天问一下，没有结构化进度，没有长期记忆巩固。两周后忘了大半。
+
+---
+
+### 4.2 deep-research（可选）—— 对某个概念做深度调研
+
+**是什么**：fan-out web 搜索 → 获取多源资料 → 对抗性验证 → 合成一份有引用的调研报告。
+
+**什么时候用**：teach 过程中遇到一个需要深入了解的概念（比如"β-VAE 的 β 到底用什么值？"），或者你想验证 Claude 给的信息是否准确。
+
+**典型触发**：
+
+```
+/deep-research β-VAE 的最优 β 值选择
+```
+
+**过程**：
+1. Claude 多路并行搜索
+2. 获取原始论文/文档
+3. 对抗性验证（不同源的结论是否一致？）
+4. 合成一份带引用的报告
+
+**产出**：一份多源、事实核查过的调研报告。
+
+**衔接下一步**：把调研结果反馈回 teach——更新 lesson 或加一份 reference。
+
+---
+
+### 场景四小结
+
+```
+teach             → Mission 驱动，结构化 lesson + quiz + reference
+  ↓
+deep-research     → （可选）对关键概念做多源调研验证
+```
+
+---
+
+## 场景五：把学到的东西写成教程
+
+**链条**：`teach → writing-fragments → writing-shape → edit-article`
+
+这个场景是场景四 + 场景三的组合：先用 teach 学会一个 topic，然后把 learning 转成可分享的教程。
+
+### 5.1 teach —— 先学会（同学场景四）
+
+先通过 teach 系统掌握这个 topic。产出：MISSION、lessons、reference、learning-records——这些都是后续写教程的 raw material。
+
+### 5.2 writing-fragments —— 把 learning 碎片化
+
+**触发**：
+
+```
+/writing-fragments
+```
+
+从 teach workspace 里提取碎片：你记得最清楚的概念、最让你恍然大悟的 insight、最有用的代码片段、quiz 里答错过的问题。**不需要完整覆盖——挑最有价值的。**
+
+### 5.3 writing-shape —— 塑形成教程结构
+
+**触发**：
+
+```
+/writing-shape
+```
+
+关键决策：教程的 **读者是谁**？（你的同行？新手？未来的你？）这决定了解释的粒度和前提知识。然后逐段生长：概念 → 为什么 → 代码 → 练习，像 teach 的 lesson 结构一样。
+
+### 5.4 edit-article —— 打磨发布
+
+**触发**：
+
+```
+/edit-article
+```
+
+重组 sections、修剪冗余、统一术语、给代码示例加注释。目标：另一个初学者能照着走完。
+
+### 场景五小结
+
+```
+teach              → 先系统学
+  ↓
+writing-fragments  → 碎片提取（挑最有价值的）
+  ↓
+writing-shape      → 塑形成教程结构
+  ↓
+edit-article       → 打磨发布
+```
+
+---
+
+## 场景速查
+
+| # | 场景 | 链条 | 产出 |
+|---|------|------|------|
+| 1 | 开发新功能 | `grill-me → prototype → tdd → review → (to-prd → to-issues)` | 可上线 feature |
+| 2 | 改进已有架构 | `grill-with-docs → improve-codebase-architecture → request-refactor-plan → tdd` | 重构后的干净代码 |
+| 3 | 写一篇文章 | `writing-fragments → writing-shape → edit-article` | 经打磨的文章 |
+| 4 | 学习新技术 | `teach → (deep-research)` | 结构化知识 + 长期记忆 |
+| 5 | 学到的东西写成教程 | `teach → writing-fragments → writing-shape → edit-article` | 可分享的教程 |
+
 ## 下一步
 
 → [SKILLS-GUIDE-03-高级参考.md](./SKILLS-GUIDE-03-高级参考.md) —— 跨场景组合模式 + 速查表 + what-if

@@ -40,6 +40,8 @@ Novelist's diary 是模型：多年无结构的 noticings，之后被挖掘成 r
 ```markdown
 # Working title
 
+> **语言要求**：默认中文回复（教程、文档、解释）；代码、命令、变量名、文件路径保持英文。
+
 A first fragment lives here.
 
 It can be multiple paragraphs. It can include lists, code, quotes — whatever

@@ -5,6 +5,8 @@ description: 创建结构正确、支持 progressive disclosure 并带 bundled r
 
 # Writing Skills
 
+> **语言要求**：默认中文回复（教程、文档、解释）；代码、命令、变量名、文件路径保持英文。
+
 ## Process
 
 1. **Gather requirements** — 询问用户：

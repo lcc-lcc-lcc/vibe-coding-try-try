@@ -5,6 +5,8 @@ description: 交互式 QA session，用户以对话方式报告 bugs 或 issues�
 
 # QA Session
 
+> **语言要求**：默认中文回复（教程、文档、解释）；代码、命令、变量名、文件路径保持英文。
+
 运行交互式 QA session。用户描述遇到的问题。你负责澄清、探索 codebase 获取 context，并创建 durable、user-focused 且使用项目 domain language 的 GitHub issues。
 
 ## For each issue the user raises

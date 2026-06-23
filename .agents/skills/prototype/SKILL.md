@@ -5,6 +5,8 @@ description: Build a throwaway prototype to flesh out a design before committing
 
 # Prototype
 
+> **语言要求**：默认中文回复（教程、文档、解释）；代码、命令、变量名、文件路径保持英文。
+
 Prototype 是**用来回答一个问题的 throwaway code**。问题决定形状。
 
 ## Pick a branch

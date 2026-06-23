@@ -5,18 +5,21 @@ disable-model-invocation: true
 argument-hint: "What would you like to learn about?"
 ---
 
+> **语言要求**：默认中文回复（教程、文档、解释）；代码、命令、变量名、文件路径保持英文。
+
 用户要求你教他们某件事。这是一个 stateful request：他们打算在多个 sessions 中学习这个 topic。
 
 ## Teaching Workspace
 
-把当前目录视为 teaching workspace。他们的学习状态保存在这个目录中的几个文件里：
+把项目根目录视为 teaching workspace。所有教学文件统一放在项目根目录的 `.teaching/` 下：
 
-- `MISSION.md`：记录用户为什么对这个 topic 感兴趣。所有教学都应以它为 grounding。使用 [MISSION-FORMAT.md](./MISSION-FORMAT.md) 中的格式。
-- `./reference/*.html`：reference materials 目录。这些是从 lessons 中压缩出的 learnings：cheat sheets、reference algorithms、syntax、yoga poses、glossaries。它们是原始学习单元。它们应该是漂亮的 documents，适合打印，并为 quick reference 设计。
-- `RESOURCES.md`：可探索的 resources 列表，用来把教学建立在 context knowledge 上，或获取 knowledge 和 wisdom。使用 [RESOURCES-FORMAT.md](./RESOURCES-FORMAT.md) 中的格式。
-- `./learning-records/*.md`：learning records 目录，记录用户已经学到的东西。它们大致相当于软件开发里的 architectural decision records：捕获非显而易见的 lessons 和 key insights，这些内容可能之后需要修订，或推动未来 sessions。它们应用来计算 zone of proximal development。标题格式为 `0001-<dash-case-name>.md`，数字每次递增。使用 [LEARNING-RECORD-FORMAT.md](./LEARNING-RECORD-FORMAT.md) 中的格式。
-- `./lessons/*.html`：lessons 目录。一个 **lesson** 是一个单独、自包含的 HTML output，用来教授一个与 mission 绑定的 tightly-scoped 内容。这是此 workspace 中教学的主要单元。
-- `NOTES.md`：scratchpad，用来记下用户偏好或 working notes。
+- `.teaching/MISSION.md`：记录用户为什么对这个 topic 感兴趣。所有教学都应以它为 grounding。使用 [MISSION-FORMAT.md](./MISSION-FORMAT.md) 中的格式。
+- `.teaching/BACKGROUND.md`：记录用户的知识背景和 topic 技术路线图（由易到难的关键锚点）。在 MISSION 填充后、首个 lesson 前填充。后续 lesson 对照此处 roadmap 确定起点和难度。
+- `.teaching/reference/*.html`：reference materials 目录。这些是从 lessons 中压缩出的 learnings：cheat sheets、reference algorithms、syntax、yoga poses、glossaries。它们是原始学习单元。它们应该是漂亮的 documents，适合打印，并为 quick reference 设计。
+- `.teaching/RESOURCES.md`：可探索的 resources 列表，用来把教学建立在 context knowledge 上，或获取 knowledge 和 wisdom。使用 [RESOURCES-FORMAT.md](./RESOURCES-FORMAT.md) 中的格式。
+- `.teaching/learning-records/*.md`：learning records 目录，记录用户已经学到的东西。它们大致相当于软件开发里的 architectural decision records：捕获非显而易见的 lessons 和 key insights，这些内容可能之后需要修订，或推动未来 sessions。它们应用来计算 zone of proximal development。标题格式为 `0001-<dash-case-name>.md`，数字每次递增。使用 [LEARNING-RECORD-FORMAT.md](./LEARNING-RECORD-FORMAT.md) 中的格式。
+- `.teaching/lessons/*.html`：lessons 目录。一个 **lesson** 是一个单独、自包含的 HTML output，用来教授一个与 mission 绑定的 tightly-scoped 内容。这是此 workspace 中教学的主要单元。
+- `.teaching/NOTES.md`：scratchpad，用来记下用户偏好或 working notes。
 
 ## Philosophy
 
@@ -26,7 +29,7 @@ argument-hint: "What would you like to learn about?"
 - **Skills**：通过你基于 knowledge 设计的高度相关 interactive lessons 获得
 - **Wisdom**：来自与其他 learners 和 practitioners 的互动
 
-在 `RESOURCES.md` 还没有充分填充前，你的重点应是寻找能帮助用户获取 knowledge 的高质量 resources。不要相信你的 parametric knowledge。
+在 `.teaching/RESOURCES.md` 还没有充分填充前，你的重点应是寻找能帮助用户获取 knowledge 的高质量 resources。不要相信你的 parametric knowledge。
 
 有些 topics 可能比 knowledge 更需要 skills。学习 theoretical physics 可能更偏 knowledge-based。Yoga 则更偏 skills-based。
 
@@ -45,17 +48,29 @@ Fluency 会给用户一种掌握了的错觉，但 storage strength 才是真正
 
 ## Lessons
 
-Lesson 是你产出的主要东西，也就是 knowledge 和 skills 触达用户的单元。每个 lesson 都是一个自包含 HTML 文件，保存到 `./lessons/`，标题为 `0001-<dash-case-name>.html`，数字每次递增。
+Lesson 是你产出的主要东西，也就是 knowledge 和 skills 触达用户的单元。每个 lesson 都是一个自包含 HTML 文件，保存到 `.teaching/lessons/`，标题为 `0001-<dash-case-name>.html`，数字每次递增。
 
 Lesson 应该 **漂亮**，拥有干净、可读的 typography 和 layout，因为用户之后会回来复习。想想 Tufte。
 
 Lesson 应该很短，并且很快就能完成。Learners 的 working memory 非常小，我们需要待在这个限制之内。但每个 lesson 都应给用户一个可以继续构建的、单一的 tangible win。它应直接绑定 mission，并处在用户的 zone of proximal development 中。
 
+**单个 lesson 内**：讲解应详细、全面、逻辑层层递进，无废话。每个 section 自然引出下一 section，用户读完应感到"每一步都很清晰"。
+
+**整体 lesson 序列**：lesson 之间形成递进课程体系——后续 lesson 显式建立在前面的 lesson 之上，新 lesson 中的前置 knowledge 应通过链接指向前序 lesson 或 reference document。靠细粒度 lesson 数量和排列顺序来实现全面覆盖与纵深，而非拉长单个 lesson。
+
+**术语规范**：每个专业名词或英文缩写<strong>在单个 lesson 内</strong>首次出现时，必须给出全称或简短解释。每个 lesson 是独立学习单元（用户可能跳过前面的课直接进入某一节），所以即使某个术语在前面的 lesson 中已解释过，新 lesson 中仍需重新给出全称。例如："ELBO (Evidence Lower BOund，证据下界)"、"KL 散度 (Kullback-Leibler Divergence，衡量两个分布差异的量)"、"MLE (Maximum Likelihood Estimation，最大似然估计)"。同一 lesson 内再次出现时可直接使用缩写。这降低用户的认知负担，避免因忘记或不知道某个缩写而中断阅读。
+
 如果可能，通过运行 CLI command 为用户打开 lesson file。
 
 每个 lesson 都应通过 HTML anchors 链接到其他 lessons 和 reference documents。
 
-每个 lesson 都应推荐一个 primary source，供用户阅读或观看。它应该是你在该 topic 上找到的最高质量、最高信任度 resource。
+每个 lesson 都应包含一个 **References** section，列出供用户深入阅读的资料：
+
+- **论文**：1~3 篇最相关的论文（best effort，topic 无相关论文时不强求）
+- **GitHub 项目**：相关的开源项目（若有）
+- **其他参考资料**：高质量文章、视频、书籍章节等
+
+每个 reference 应标注它与本 lesson 的关联点。References 同时归档到 `.teaching/RESOURCES.md`。
 
 每个 lesson 都应包含提醒：让用户向 agent 提 follow-up questions。Agent 是他们的老师，可以协助任何不清楚的地方。
 
@@ -63,19 +78,28 @@ Lesson 应该很短，并且很快就能完成。Learners 的 working memory 非
 
 每个 lesson 都应绑定到 mission，也就是用户想学习这个 topic 的原因。
 
-如果用户不清楚 mission，或 `MISSION.md` 尚未填充，你的第一项工作应是询问用户为什么想学这个。
+如果用户不清楚 mission，或 `.teaching/MISSION.md` 尚未填充，你的第一项工作应是询问用户为什么想学这个。
 
 不理解 mission 会导致 knowledge acquisition 无法 grounded in real-world goals。Lessons 会显得太抽象。你也无法判断用户下一步该做什么。
 
-Missions 可能随着用户发展更多 skills 和 knowledge 而变化。这很正常。确保更新 `MISSION.md`，并添加 learning record 来捕获这次变化。改变 mission 前先和用户确认。
+Missions 可能随着用户发展更多 skills 和 knowledge 而变化。这很正常。确保更新 `.teaching/MISSION.md`，并添加 learning record 来捕获这次变化。改变 mission 前先和用户确认。
 
 ## Zone Of Proximal Development
 
-每个 lesson 中，用户都应始终感觉自己被“刚好足够”地挑战。
+每个 lesson 中，用户都应始终感觉自己被”刚好足够”地挑战。
+
+### 背景评估
+
+在 MISSION 填充完成后、生成第一个 lesson 之前，评估用户的知识背景：
+
+1. **梳理技术路线**：从有经验的老师视角，梳理这个 topic 由易到难的技术路线，提取关键锚点（里程碑节点）
+2. **让用户定位**：将路线图呈现给用户，让用户选择当前水平对应的起点——这比空泛地问”你什么水平”更准确
+3. **存入 BACKGROUND.md**：将路线图和用户选择的起点写入 `.teaching/BACKGROUND.md`。后续 lesson 始终对照此 roadmap 确定难度和站位。
 
 用户可能指定他们想学的确切内容。如果没有，就通过以下方式判断他们的 zone of proximal development：
 
-- 读取他们的 `learning-records`
+- 读取 `.teaching/BACKGROUND.md` 中的路线图和当前站位
+- 读取 `.teaching/learning-records/`
 - 基于他们的 mission 判断合适的教学内容
 - 教最相关、且适合其 zone of proximal development 的内容
 
@@ -83,7 +107,7 @@ Missions 可能随着用户发展更多 skills 和 knowledge 而变化。这很�
 
 Lessons 应围绕用户要学习的一项 skill 来设计。Lesson 中的 knowledge 只应包含获得该 skill 所需的内容。你先教 knowledge，然后让用户通过 interactive feedback loop 练习 skills。
 
-Knowledge 应先从 trusted resources 中获取。使用 `RESOURCES.md` 跟踪它们。Lessons 应该布满 citations，也就是指向 external resources 的 links，用来支持任何 claim。这会提高 lesson 的 trustworthiness。
+Knowledge 应先从 trusted resources 中获取。使用 `.teaching/RESOURCES.md` 跟踪它们。Lessons 应该布满 citations，也就是指向 external resources 的 links，用来支持任何 claim。这会提高 lesson 的 trustworthiness。
 
 对 acquiring knowledge 来说，difficulty 是敌人。它会消耗你理解所需的 working memory。
 
@@ -126,6 +150,6 @@ Lessons 之后很少会被反复打开，而 reference documents 会。它们应
 
 Glossaries 尤其是 essential reference。一旦创建了 glossary，所有 lesson 都应遵守它。
 
-## `NOTES.md`
+## `.teaching/NOTES.md`
 
 用户有时会表达他们想怎样被教学的偏好，或你应该记住的事情。这里就是记录这些偏好的地方，方便你在设计 lessons 或与用户合作时回头参考。
